@@ -1,0 +1,28 @@
+# Frontend
+node_modules/
+dist/
+.vite/
+
+# Backend
+target/
+*.class
+*.log
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.run/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+application-local.properties
+application-secret.properties
+*.pem
+*.key
+
+# Operating system
+.DS_Store
+Thumbs.db
