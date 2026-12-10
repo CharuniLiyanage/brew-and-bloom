@@ -1,37 +1,316 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600;700&display=swap');
+
+@import url("https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap");
 
 @import "tailwindcss";
 
-@theme {
-  --color-espresso: #2D1B14;
-  --color-coffee: #6F4E37;
-  --color-caramel: #C68E58;
-  --color-cream: #F5EFE6;
-  --color-sage: #9CAF88;
-  --color-soft-white: #FFFCF8;
+/* ========================================
+   BREW & BLOOM — DESIGN SYSTEM
+======================================== */
 
-  --font-heading: "Playfair Display", serif;
-  --font-body: "Inter", sans-serif;
+@theme {
+  /* Brand colours */
+  --color-espresso: #2d1b14;
+  --color-coffee: #6f4e37;
+  --color-caramel: #c68e58;
+  --color-cream: #f5efe6;
+  --color-sage: #9caf88;
+  --color-soft-white: #fffcf8;
+
+  /* Supporting colours */
+  --color-coffee-dark: #4b3023;
+  --color-coffee-light: #a67b5b;
+  --color-muted: #75665c;
+  --color-border: #e5dbd0;
+  --color-success: #527a46;
+  --color-danger: #b74747;
+  --color-warning: #d99a36;
+
+  /* Typography */
+  --font-sans: "Poppins", Arial, sans-serif;
+  --font-heading: "Poppins", Arial, sans-serif;
+  --font-body: "Poppins", Arial, sans-serif;
+
+  /* Shadows */
+  --shadow-soft: 0 4px 20px rgba(45, 27, 20, 0.06);
+  --shadow-card: 0 8px 30px rgba(45, 27, 20, 0.1);
+  --shadow-premium: 0 16px 50px rgba(45, 27, 20, 0.15);
 }
 
-@layer base {
-  body {
-    margin: 0;
-    font-family: var(--font-body);
-    background-color: var(--color-cream);
-    color: var(--color-espresso);
-    min-height: 100vh;
+/* ========================================
+   GLOBAL STYLES
+======================================== */
+
+:root {
+  font-family: var(--font-body);
+  font-weight: 400;
+  color: var(--color-espresso);
+  background-color: var(--color-soft-white);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 90px;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  font-family: var(--font-body);
+}
+
+#root {
+  min-height: 100vh;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-family: var(--font-heading);
+  letter-spacing: -0.025em;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+button:not(:disabled) {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+img,
+video {
+  max-width: 100%;
+  display: block;
+}
+
+a {
+  text-decoration: none;
+}
+
+::selection {
+  background: var(--color-caramel);
+  color: var(--color-espresso);
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-caramel);
+  outline-offset: 4px;
+}
+
+/* ========================================
+   SCROLLBAR
+======================================== */
+
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--color-cream);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--color-coffee-light);
+  border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-coffee);
+}
+
+/* ========================================
+   REUSABLE UTILITIES
+======================================== */
+
+@layer components {
+  .section-container {
+    @apply mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-12;
   }
 
-  h1, h2, h3 {
-    font-family: var(--font-heading);
+  .section-spacing {
+    @apply py-16 md:py-24 lg:py-28;
   }
 
-  button {
-    cursor: pointer;
+  .section-eyebrow {
+    @apply text-xs font-medium uppercase tracking-[0.2em] text-coffee;
   }
 
+  .section-title {
+    @apply font-heading text-3xl font-semibold leading-tight tracking-tight text-espresso md:text-5xl;
+  }
+
+  .section-description {
+    @apply font-body text-sm leading-[1.9] text-muted md:text-base;
+  }
+
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-full
+    bg-espresso px-7 py-3.5 text-sm font-semibold text-soft-white
+    transition-all duration-300 hover:bg-coffee hover:shadow-card
+    disabled:opacity-50;
+  }
+
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-full
+    border border-coffee px-7 py-3.5 text-sm font-semibold
+    text-coffee transition-all duration-300
+    hover:bg-coffee hover:text-soft-white disabled:opacity-50;
+  }
+
+  .btn-caramel {
+    @apply inline-flex items-center justify-center gap-2 rounded-full
+    bg-caramel px-7 py-3.5 text-sm font-semibold text-espresso
+    transition-all duration-300 hover:bg-[#d7a574]
+    hover:shadow-card disabled:opacity-50;
+  }
+
+  .input-field {
+    @apply w-full rounded-xl border border-border bg-soft-white
+    px-4 py-3.5 text-sm text-espresso outline-none
+    transition-all duration-200 placeholder:text-muted
+    focus:border-coffee focus:ring-2 focus:ring-coffee/15;
+  }
+
+  .premium-card {
+    @apply overflow-hidden rounded-2xl border border-border/60
+    bg-soft-white shadow-soft transition-all duration-300
+    hover:shadow-card;
+  }
+
+  .glass-panel {
+    @apply border border-white/20 bg-white/10 backdrop-blur-xl;
+  }
+}
+
+/* ========================================
+   CINEMATIC HERO FOUNDATION
+======================================== */
+
+.hero-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  pointer-events: none;
+}
+
+.hero-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    rgba(25, 14, 9, 0.82) 0%,
+    rgba(25, 14, 9, 0.55) 50%,
+    rgba(25, 14, 9, 0.25) 100%
+  );
+  pointer-events: none;
+}
+
+/* ========================================
+   ANIMATIONS
+======================================== */
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+@keyframes scroll-indicator {
+  0%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.5;
+  }
+
+  50% {
+    transform: translateY(7px);
+    opacity: 1;
+  }
+}
+
+.animate-fade-up {
+  animation: fade-up 0.8s ease-out both;
+}
+
+.animate-fade-in {
+  animation: fade-in 1s ease-out both;
+}
+
+.animate-float {
+  animation: float 4s ease-in-out infinite;
+}
+
+.animate-scroll-indicator {
+  animation: scroll-indicator 1.8s ease-in-out infinite;
+}
+
+/* ========================================
+   ACCESSIBILITY
+======================================== */
+
+@media (prefers-reduced-motion: reduce) {
   html {
-    scroll-behavior: smooth;
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .hero-video {
+    display: none;
   }
 }
