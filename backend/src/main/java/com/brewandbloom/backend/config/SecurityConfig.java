@@ -9,6 +9,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.ProviderManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
@@ -32,19 +33,15 @@ import java.util.List;
 @RequiredArgsConstructor
 public class SecurityConfig {
 
-    private final JwtAuthenticationFilter jwtFilter;
-
+    private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final CustomUserDetailsService userDetailsService;
-
     private final PasswordEncoder passwordEncoder;
 
     @Bean
     public DaoAuthenticationProvider authenticationProvider() {
 
         DaoAuthenticationProvider provider =
-                new DaoAuthenticationProvider(
-                        userDetailsService
-                );
+                new DaoAuthenticationProvider(userDetailsService);
 
         provider.setPasswordEncoder(passwordEncoder);
 
@@ -54,9 +51,7 @@ public class SecurityConfig {
     @Bean
     public AuthenticationManager authenticationManager() {
 
-        return new ProviderManager(
-                authenticationProvider()
-        );
+        return new ProviderManager(authenticationProvider());
     }
 
     @Bean
@@ -65,13 +60,14 @@ public class SecurityConfig {
     ) throws Exception {
 
         http
+
+                // Disable session-based security
+
                 .csrf(AbstractHttpConfigurer::disable)
 
-                .cors(cors ->
-                        cors.configurationSource(
-                                corsConfigurationSource()
-                        )
-                )
+                .cors(cors -> cors.configurationSource(
+                        corsConfigurationSource()
+                ))
 
                 .formLogin(AbstractHttpConfigurer::disable)
 
@@ -83,31 +79,28 @@ public class SecurityConfig {
                         )
                 )
 
-                .exceptionHandling(exception ->
-                        exception
-                                .authenticationEntryPoint(
-                                        (request, response, error) ->
-                                                response.setStatus(401)
-                                )
-                                .accessDeniedHandler(
-                                        (request, response, error) ->
-                                                response.setStatus(403)
-                                )
-                )
+                // Authorization rules
 
                 .authorizeHttpRequests(auth -> auth
+
+                        // Public authentication endpoints
 
                         .requestMatchers(
                                 HttpMethod.POST,
                                 "/api/auth/register",
-                                "/api/auth/login"
+                                "/api/auth/login",
+                                "/api/auth/google"
                         ).permitAll()
+
+                        // Health endpoints
 
                         .requestMatchers(
                                 HttpMethod.GET,
                                 "/actuator/health",
                                 "/actuator/health/**"
                         ).permitAll()
+
+                        // Role-based access control
 
                         .requestMatchers("/api/admin/**")
                         .hasRole("ADMIN")
@@ -121,15 +114,40 @@ public class SecurityConfig {
                         .requestMatchers("/api/waiter/**")
                         .hasAnyRole("WAITER", "ADMIN")
 
+                        // All remaining endpoints
+
                         .anyRequest().authenticated()
                 )
+
+                // Security error handling
+
+                .exceptionHandling(exception -> exception
+
+                        .authenticationEntryPoint(
+                                (request, response, authException) ->
+                                        response.setStatus(
+                                                HttpStatus.UNAUTHORIZED.value()
+                                        )
+                        )
+
+                        .accessDeniedHandler(
+                                (request, response, accessDeniedException) ->
+                                        response.setStatus(
+                                                HttpStatus.FORBIDDEN.value()
+                                        )
+                        )
+                )
+
+                // Authentication provider
 
                 .authenticationProvider(
                         authenticationProvider()
                 )
 
+                // JWT authentication filter
+
                 .addFilterBefore(
-                        jwtFilter,
+                        jwtAuthenticationFilter,
                         UsernamePasswordAuthenticationFilter.class
                 );
 
