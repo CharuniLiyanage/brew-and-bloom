@@ -2,6 +2,7 @@
 package com.brewandbloom.backend.service.impl;
 
 import com.brewandbloom.backend.dto.request.RegisterRequest;
+import com.brewandbloom.backend.dto.request.UpdateProfileRequest;
 import com.brewandbloom.backend.dto.response.UserResponse;
 import com.brewandbloom.backend.entity.User;
 import com.brewandbloom.backend.enums.Role;
@@ -12,6 +13,7 @@ import com.brewandbloom.backend.service.UserService;
 
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -28,6 +30,10 @@ public class UserServiceImpl implements UserService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
 
+    /* ========================================
+       REGISTER CUSTOMER
+    ======================================== */
+
     @Override
     @Transactional
     public UserResponse registerCustomer(RegisterRequest request) {
@@ -42,6 +48,7 @@ public class UserServiceImpl implements UserService {
 
         if (request.getPassword()
                 .getBytes(StandardCharsets.UTF_8).length > 72) {
+
             throw new IllegalArgumentException(
                     "Password must not exceed 72 UTF-8 bytes"
             );
@@ -67,6 +74,10 @@ public class UserServiceImpl implements UserService {
         return mapToResponse(savedUser);
     }
 
+    /* ========================================
+       GET USER BY ID
+    ======================================== */
+
     @Override
     public UserResponse getUserById(UUID id) {
 
@@ -79,6 +90,10 @@ public class UserServiceImpl implements UserService {
 
         return mapToResponse(user);
     }
+
+    /* ========================================
+       GET USER BY EMAIL
+    ======================================== */
 
     @Override
     public UserResponse getUserByEmail(String email) {
@@ -94,10 +109,85 @@ public class UserServiceImpl implements UserService {
         return mapToResponse(user);
     }
 
+    /* ========================================
+       UPDATE CUSTOMER PROFILE
+    ======================================== */
+
+    @Override
+    @Transactional
+    public UserResponse updateProfile(
+            String email,
+            UpdateProfileRequest request
+    ) {
+
+        User user = userRepository
+                .findByEmailIgnoreCase(normalizeEmail(email))
+                .orElseThrow(() ->
+                        new ResourceNotFoundException(
+                                "User not found"
+                        )
+                );
+
+        // Only active customers can update their profiles
+
+        if (!user.isActive()) {
+            throw new AccessDeniedException(
+                    "This account is inactive"
+            );
+        }
+
+        if (user.getRole() != Role.CUSTOMER) {
+            throw new AccessDeniedException(
+                    "Only customers can update their profile"
+            );
+        }
+
+        // Update permitted personal information
+
+        user.setFirstName(
+                request.getFirstName().trim()
+        );
+
+        user.setLastName(
+                request.getLastName().trim()
+        );
+
+        user.setPhoneNumber(
+                normalizePhoneNumber(request.getPhoneNumber())
+        );
+
+        // Save changes to the database
+
+        User updatedUser = userRepository.saveAndFlush(user);
+
+        return mapToResponse(updatedUser);
+    }
+
+    /* ========================================
+       NORMALIZE EMAIL
+    ======================================== */
+
     private String normalizeEmail(String email) {
 
         return email.trim().toLowerCase(Locale.ROOT);
     }
+
+    /* ========================================
+       NORMALIZE PHONE NUMBER
+    ======================================== */
+
+    private String normalizePhoneNumber(String phoneNumber) {
+
+        if (phoneNumber == null || phoneNumber.isBlank()) {
+            return null;
+        }
+
+        return phoneNumber.trim();
+    }
+
+    /* ========================================
+       MAP USER ENTITY TO RESPONSE DTO
+    ======================================== */
 
     private UserResponse mapToResponse(User user) {
 

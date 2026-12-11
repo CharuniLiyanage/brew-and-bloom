@@ -1,6 +1,7 @@
 
 package com.brewandbloom.backend.controller;
 
+import com.brewandbloom.backend.dto.request.GoogleLoginRequest;
 import com.brewandbloom.backend.dto.request.LoginRequest;
 import com.brewandbloom.backend.dto.request.RegisterRequest;
 import com.brewandbloom.backend.dto.response.AuthResponse;
@@ -22,18 +23,19 @@ public class AuthController {
 
     private final AuthService authService;
 
+    // Email and password registration
+
     @PostMapping("/register")
     public ResponseEntity<UserResponse> register(
             @Valid @RequestBody RegisterRequest request
     ) {
 
-        UserResponse response =
-                authService.register(request);
-
         return ResponseEntity
                 .status(HttpStatus.CREATED)
-                .body(response);
+                .body(authService.register(request));
     }
+
+    // Email and password login
 
     @PostMapping("/login")
     public ResponseEntity<AuthResponse> login(
@@ -44,6 +46,20 @@ public class AuthController {
                 authService.login(request)
         );
     }
+
+    // Google login and registration
+
+    @PostMapping("/google")
+    public ResponseEntity<AuthResponse> googleLogin(
+            @Valid @RequestBody GoogleLoginRequest request
+    ) {
+
+        return ResponseEntity.ok(
+                authService.googleLogin(request)
+        );
+    }
+
+    // Get current authenticated user
 
     @GetMapping("/me")
     public ResponseEntity<UserResponse> getCurrentUser(

@@ -11,6 +11,8 @@ import lombok.NoArgsConstructor;
 import java.time.Instant;
 import java.util.UUID;
 
+import com.brewandbloom.backend.enums.AuthProvider;
+
 @Entity
 @Table(name = "users")
 @Getter
@@ -68,4 +70,11 @@ public class User {
     protected void onUpdate() {
         updatedAt = Instant.now();
     }
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "auth_provider", nullable = false, length = 20)
+    private AuthProvider authProvider = AuthProvider.LOCAL;
+
+    @Column(name = "google_sub", unique = true, length = 255)
+    private String googleSub;
 }
