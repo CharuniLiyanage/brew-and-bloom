@@ -22,3 +22,30 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Local backend configuration
+application-local.properties
+application-secret.properties
+
+# Google OAuth credentials
+client_secret*.json
+credentials.json
+
+# Private keys
+*.pem
+*.key
+
+# IDE configurations
+.idea/
+.run/
+*.iml
+
+# Build outputs
+node_modules/
+dist/
+target/

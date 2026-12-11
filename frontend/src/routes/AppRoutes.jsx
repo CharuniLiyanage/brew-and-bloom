@@ -1,22 +1,40 @@
 
 import { Routes, Route } from "react-router-dom";
 
+// Layouts
 import PublicLayout from "../layouts/PublicLayout";
 import AuthLayout from "../layouts/AuthLayout";
 import AdminLayout from "../layouts/AdminLayout";
 import StaffLayout from "../layouts/StaffLayout";
 import KioskLayout from "../layouts/KioskLayout";
 
+// Public pages
 import HomePage from "../pages/public/HomePage";
 import NotFoundPage from "../pages/public/NotFoundPage";
+import UnauthorizedPage from "../pages/public/UnauthorizedPage";
 
+// Authentication pages
+import LoginPage from "../pages/auth/LoginPage";
+import RegisterPage from "../pages/auth/RegisterPage";
+
+// Customer pages
+import ProfilePage from "../pages/customer/ProfilePage";
+
+// Common components
 import PlaceholderPage from "../components/common/PlaceholderPage";
+
+// Route guards
+import ProtectedRoute from "./ProtectedRoute";
+import GuestRoute from "./GuestRoute";
 
 export default function AppRoutes() {
   return (
     <Routes>
 
-      {/* Public and customer routes */}
+      {/* ========================================
+          PUBLIC AND CUSTOMER ROUTES
+      ======================================== */}
+
       <Route element={<PublicLayout />}>
 
         <Route index element={<HomePage />} />
@@ -47,79 +65,185 @@ export default function AppRoutes() {
         />
 
         <Route
-          path="profile"
-          element={<PlaceholderPage title="My Profile" />}
-        />
-
-        <Route
           path="cart"
           element={<PlaceholderPage title="Shopping Cart" />}
         />
 
+        {/* Protected customer routes */}
+
         <Route
-          path="orders"
-          element={<PlaceholderPage title="My Orders" />}
-        />
+          element={
+            <ProtectedRoute allowedRoles={["CUSTOMER"]} />
+          }
+        >
+
+          <Route
+            path="profile"
+            element={<ProfilePage />}
+          />
+
+          <Route
+            path="orders"
+            element={<PlaceholderPage title="My Orders" />}
+          />
+
+        </Route>
 
       </Route>
 
-      {/* Authentication routes */}
-      <Route element={<AuthLayout />}>
+      {/* ========================================
+          AUTHENTICATION ROUTES
+      ======================================== */}
 
-        <Route
-          path="login"
-          element={<PlaceholderPage title="Welcome Back" />}
-        />
+      <Route element={<GuestRoute />}>
 
-        <Route
-          path="register"
-          element={<PlaceholderPage title="Create Account" />}
-        />
+        <Route element={<AuthLayout />}>
 
-      </Route>
+          <Route
+            path="login"
+            element={<LoginPage />}
+          />
 
-      {/* Admin routes */}
-      <Route path="admin" element={<AdminLayout />}>
+          <Route
+            path="register"
+            element={<RegisterPage />}
+          />
 
-        <Route
-          index
-          element={<PlaceholderPage title="Admin Dashboard" />}
-        />
+        </Route>
 
       </Route>
 
-      {/* Staff routes */}
-      <Route path="staff" element={<StaffLayout />}>
+      {/* ========================================
+          ADMIN ROUTES
+      ======================================== */}
 
-        <Route
-          path="cashier"
-          element={<PlaceholderPage title="Cashier Dashboard" />}
-        />
+      <Route
+        element={
+          <ProtectedRoute allowedRoles={["ADMIN"]} />
+        }
+      >
 
-        <Route
-          path="barista"
-          element={<PlaceholderPage title="Barista Dashboard" />}
-        />
+        <Route path="admin" element={<AdminLayout />}>
 
-        <Route
-          path="waiter"
-          element={<PlaceholderPage title="Waiter Dashboard" />}
-        />
+          <Route
+            index
+            element={<PlaceholderPage title="Admin Dashboard" />}
+          />
+
+        </Route>
 
       </Route>
 
-      {/* Smart table routes */}
+      {/* ========================================
+          STAFF ROUTES
+      ======================================== */}
+
+      <Route
+        element={
+          <ProtectedRoute
+            allowedRoles={[
+              "ADMIN",
+              "CASHIER",
+              "BARISTA",
+              "WAITER",
+            ]}
+          />
+        }
+      >
+
+        <Route path="staff" element={<StaffLayout />}>
+
+          {/* Cashier routes */}
+
+          <Route
+            element={
+              <ProtectedRoute
+                allowedRoles={["CASHIER", "ADMIN"]}
+              />
+            }
+          >
+
+            <Route
+              path="cashier"
+              element={
+                <PlaceholderPage title="Cashier Dashboard" />
+              }
+            />
+
+          </Route>
+
+          {/* Barista routes */}
+
+          <Route
+            element={
+              <ProtectedRoute
+                allowedRoles={["BARISTA", "ADMIN"]}
+              />
+            }
+          >
+
+            <Route
+              path="barista"
+              element={
+                <PlaceholderPage title="Barista Dashboard" />
+              }
+            />
+
+          </Route>
+
+          {/* Waiter routes */}
+
+          <Route
+            element={
+              <ProtectedRoute
+                allowedRoles={["WAITER", "ADMIN"]}
+              />
+            }
+          >
+
+            <Route
+              path="waiter"
+              element={
+                <PlaceholderPage title="Waiter Dashboard" />
+              }
+            />
+
+          </Route>
+
+        </Route>
+
+      </Route>
+
+      {/* ========================================
+          SMART TABLE KIOSK ROUTES
+      ======================================== */}
+
+      {/* Device authentication will be added later */}
+
       <Route path="kiosk" element={<KioskLayout />}>
 
         <Route
           path=":tableId"
-          element={<PlaceholderPage title="Smart Table Ordering" />}
+          element={
+            <PlaceholderPage title="Smart Table Ordering" />
+          }
         />
 
       </Route>
 
-      {/* Invalid routes */}
-      <Route path="*" element={<NotFoundPage />} />
+      {/* ========================================
+          ERROR ROUTES
+      ======================================== */}
+
+      <Route
+        path="unauthorized"
+        element={<UnauthorizedPage />}
+      />
+
+      <Route
+        path="*"
+        element={<NotFoundPage />}
+      />
 
     </Routes>
   );

@@ -1,5 +1,5 @@
 
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
 import {
   Coffee,
@@ -7,9 +7,11 @@ import {
   MapPin,
   ArrowUpRight,
   Heart,
+  LogOut,
 } from "lucide-react";
 
 import Logo from "../common/Logo";
+import useAuthStore from "../../store/authStore";
 
 const exploreLinks = [
   { name: "Our Menu", path: "/menu" },
@@ -18,14 +20,101 @@ const exploreLinks = [
   { name: "Our Story", path: "/about" },
 ];
 
-const accountLinks = [
-  { name: "My Account", path: "/profile" },
+const guestLinks = [
+  { name: "Sign In", path: "/login" },
+  { name: "Create Account", path: "/register" },
+];
+
+const customerLinks = [
+  { name: "My Profile", path: "/profile" },
   { name: "My Orders", path: "/orders" },
+];
+
+const commonAccountLinks = [
   { name: "Shopping Cart", path: "/cart" },
   { name: "Contact Us", path: "/contact" },
 ];
 
+const dashboardRoutes = {
+  ADMIN: "/admin",
+  CASHIER: "/staff/cashier",
+  BARISTA: "/staff/barista",
+  WAITER: "/staff/waiter",
+};
+
 export default function Footer() {
+  const navigate = useNavigate();
+
+  /* ========================================
+     AUTHENTICATION STATE
+  ======================================== */
+
+  const user = useAuthStore((state) => state.user);
+
+  const isAuthenticated = useAuthStore(
+    (state) => state.isAuthenticated
+  );
+
+  const accessToken = useAuthStore(
+    (state) => state.accessToken
+  );
+
+  const expiresAt = useAuthStore(
+    (state) => state.expiresAt
+  );
+
+  const logout = useAuthStore(
+    (state) => state.logout
+  );
+
+  const isLoggedIn = Boolean(
+    isAuthenticated &&
+      user &&
+      accessToken &&
+      expiresAt &&
+      Date.now() < expiresAt
+  );
+
+  const isCustomer =
+    isLoggedIn && user.role === "CUSTOMER";
+
+  const dashboardPath =
+    isLoggedIn &&
+    Object.hasOwn(dashboardRoutes, user.role)
+      ? dashboardRoutes[user.role]
+      : null;
+
+  /* ========================================
+     DYNAMIC ACCOUNT LINKS
+  ======================================== */
+
+  const accountLinks = [
+    ...(!isLoggedIn ? guestLinks : []),
+
+    ...(isCustomer ? customerLinks : []),
+
+    ...(dashboardPath
+      ? [
+          {
+            name: "My Dashboard",
+            path: dashboardPath,
+          },
+        ]
+      : []),
+
+    ...commonAccountLinks,
+  ];
+
+  /* ========================================
+     LOGOUT
+  ======================================== */
+
+  const handleLogout = () => {
+    logout();
+
+    navigate("/", { replace: true });
+  };
+
   return (
     <footer className="bg-espresso text-soft-white">
 
@@ -33,7 +122,9 @@ export default function Footer() {
 
         <div className="grid gap-12 sm:grid-cols-2 lg:grid-cols-4">
 
-          {/* Brand */}
+          {/* ========================================
+              BRAND
+          ======================================== */}
 
           <div>
             <Logo light />
@@ -53,7 +144,9 @@ export default function Footer() {
             </div>
           </div>
 
-          {/* Explore */}
+          {/* ========================================
+              EXPLORE
+          ======================================== */}
 
           <div>
             <h3 className="mb-6 font-heading text-xl font-semibold">
@@ -61,6 +154,7 @@ export default function Footer() {
             </h3>
 
             <div className="space-y-4">
+
               {exploreLinks.map((item) => (
                 <Link
                   key={item.path}
@@ -75,10 +169,13 @@ export default function Footer() {
                   />
                 </Link>
               ))}
+
             </div>
           </div>
 
-          {/* Account */}
+          {/* ========================================
+              DYNAMIC ACCOUNT SECTION
+          ======================================== */}
 
           <div>
             <h3 className="mb-6 font-heading text-xl font-semibold">
@@ -86,6 +183,7 @@ export default function Footer() {
             </h3>
 
             <div className="space-y-4">
+
               {accountLinks.map((item) => (
                 <Link
                   key={item.path}
@@ -95,10 +193,27 @@ export default function Footer() {
                   {item.name}
                 </Link>
               ))}
+
+              {/* Logout for authenticated users */}
+
+              {isLoggedIn && (
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="flex items-center gap-2 text-sm text-soft-white/65 transition-colors hover:text-caramel"
+                >
+                  <LogOut size={15} />
+
+                  Sign Out
+                </button>
+              )}
+
             </div>
           </div>
 
-          {/* Visit */}
+          {/* ========================================
+              VISIT US
+          ======================================== */}
 
           <div>
             <h3 className="mb-6 font-heading text-xl font-semibold">
@@ -118,6 +233,7 @@ export default function Footer() {
                   <br />
                   Ratnapura, Sri Lanka
                   <br />
+
                   <span className="text-xs">
                     Fictional café concept
                   </span>
@@ -142,7 +258,9 @@ export default function Footer() {
 
         </div>
 
-        {/* Bottom footer */}
+        {/* ========================================
+            BOTTOM FOOTER
+        ======================================== */}
 
         <div className="mt-14 flex flex-col items-center justify-between gap-4 border-t border-white/10 pt-7 text-center text-xs text-soft-white/50 sm:flex-row">
 
@@ -153,7 +271,12 @@ export default function Footer() {
 
           <p className="flex items-center gap-1.5">
             Crafted with
-            <Heart size={13} className="text-caramel" />
+
+            <Heart
+              size={13}
+              className="text-caramel"
+            />
+
             and a little coffee.
           </p>
 
