@@ -15,6 +15,10 @@ import java.util.UUID;
                 @UniqueConstraint(
                         name = "uk_carts_user",
                         columnNames = "user_id"
+                ),
+                @UniqueConstraint(
+                        name = "uk_carts_table_session",
+                        columnNames = "table_session_id"
                 )
         }
 )
@@ -27,18 +31,23 @@ public class Cart {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
-    @OneToOne(
-            fetch = FetchType.LAZY,
-            optional = false
-    )
+    @OneToOne(fetch = FetchType.LAZY)
     @JoinColumn(
             name = "user_id",
-            nullable = false,
             foreignKey = @ForeignKey(
                     name = "fk_carts_user"
             )
     )
     private User user;
+
+    @OneToOne(fetch = FetchType.LAZY)
+    @JoinColumn(
+            name = "table_session_id",
+            foreignKey = @ForeignKey(
+                    name = "fk_carts_table_session"
+            )
+    )
+    private TableSession tableSession;
 
     @Column(
             name = "created_at",
@@ -56,6 +65,8 @@ public class Cart {
     @PrePersist
     protected void onCreate() {
 
+        validateOwnership();
+
         Instant now = Instant.now();
 
         createdAt = now;
@@ -65,6 +76,18 @@ public class Cart {
     @PreUpdate
     protected void onUpdate() {
 
+        validateOwnership();
+
         updatedAt = Instant.now();
+    }
+
+    private void validateOwnership() {
+
+        if ((user == null) == (tableSession == null)) {
+
+            throw new IllegalStateException(
+                    "Cart must have exactly one owner"
+            );
+        }
     }
 }

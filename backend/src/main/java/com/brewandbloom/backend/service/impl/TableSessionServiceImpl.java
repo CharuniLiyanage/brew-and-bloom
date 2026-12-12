@@ -17,6 +17,7 @@ import com.brewandbloom.backend.exception.ResourceNotFoundException;
 import com.brewandbloom.backend.repository.CafeTableRepository;
 import com.brewandbloom.backend.repository.TableDeviceRepository;
 import com.brewandbloom.backend.repository.TableSessionRepository;
+import com.brewandbloom.backend.repository.CartRepository;
 
 import com.brewandbloom.backend.security.DevicePrincipal;
 import com.brewandbloom.backend.service.TableSessionService;
@@ -31,10 +32,12 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.Locale;
 
 @Service
 @RequiredArgsConstructor
@@ -47,6 +50,10 @@ public class TableSessionServiceImpl
     private final TableDeviceRepository deviceRepository;
 
     private final TableSessionRepository sessionRepository;
+
+    private final CartRepository cartRepository;
+
+    private final CartServiceImpl cartOperations;
 
     private static final EnumSet<TableSessionStatus>
             OPEN_STATUSES = EnumSet.of(
@@ -106,18 +113,13 @@ public class TableSessionServiceImpl
                 );
             }
 
-            // Recover existing session instead of
-            // creating a duplicate.
-
             return mapSession(session);
         }
 
         TableSession session = new TableSession();
 
         session.setTable(table);
-
         session.setDevice(device);
-
         session.setCustomer(null);
 
         session.setSessionNumber(
@@ -125,7 +127,6 @@ public class TableSessionServiceImpl
         );
 
         session.setGuestCount(guestCount);
-
         session.setStatus(TableSessionStatus.ACTIVE);
 
         session = sessionRepository.saveAndFlush(session);
@@ -157,7 +158,7 @@ public class TableSessionServiceImpl
     }
 
     // ==========================================
-    // CANCEL SESSION
+    // CANCEL SESSION AND CLEAR CART
     // ==========================================
 
     @Override
@@ -171,15 +172,13 @@ public class TableSessionServiceImpl
 
         lockDevice(principal);
 
-        TableSession session =
-                sessionRepository.findByIdForUpdate(
-                                sessionId
+        TableSession session = sessionRepository
+                .findById(sessionId)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException(
+                                "Session not found"
                         )
-                        .orElseThrow(() ->
-                                new ResourceNotFoundException(
-                                        "Session not found"
-                                )
-                        );
+                );
 
         if (!session.getTable().getId()
                 .equals(principal.tableId())
@@ -190,9 +189,6 @@ public class TableSessionServiceImpl
                     "Session not found"
             );
         }
-
-        // Allow a repeated cancellation request
-        // to return the same result.
 
         if (session.getStatus()
                 == TableSessionStatus.CANCELLED) {
@@ -209,16 +205,18 @@ public class TableSessionServiceImpl
         }
 
         /*
-         * STAGE 05 ONLY:
+         * All session mutations must acquire
+         * the table lock first.
          *
-         * Session carts and orders are not implemented yet.
-         *
-         * Stage 06 must check session cart contents.
-         * Day 07 must check orders and outstanding bills.
+         * Day 07 must also prevent cancellation
+         * when orders or outstanding bills exist.
          */
 
-        session.setStatus(TableSessionStatus.CANCELLED);
+        cartRepository
+                .findBySessionIdForUpdate(session.getId())
+                .ifPresent(cartOperations::clearCartContents);
 
+        session.setStatus(TableSessionStatus.CANCELLED);
         session.setEndedAt(Instant.now());
 
         sessionRepository.saveAndFlush(session);
@@ -288,22 +286,20 @@ public class TableSessionServiceImpl
     }
 
     // ==========================================
-    // DEVICE LOCK
+    // DEVICE VALIDATION
     // ==========================================
 
     private TableDevice lockDevice(
             DevicePrincipal principal
     ) {
 
-        TableDevice device =
-                deviceRepository.findByIdForUpdate(
-                                principal.deviceId()
+        TableDevice device = deviceRepository
+                .findByIdForUpdate(principal.deviceId())
+                .orElseThrow(() ->
+                        new BadCredentialsException(
+                                "Device not registered"
                         )
-                        .orElseThrow(() ->
-                                new BadCredentialsException(
-                                        "Device not registered"
-                                )
-                        );
+                );
 
         validateDeviceAssignment(device, principal);
 
@@ -314,16 +310,16 @@ public class TableSessionServiceImpl
             DevicePrincipal principal
     ) {
 
-        TableDevice device =
-                deviceRepository.findByIdAndStatus(
-                                principal.deviceId(),
-                                TableDeviceStatus.ACTIVE
+        TableDevice device = deviceRepository
+                .findByIdAndStatus(
+                        principal.deviceId(),
+                        TableDeviceStatus.ACTIVE
+                )
+                .orElseThrow(() ->
+                        new BadCredentialsException(
+                                "Device not registered"
                         )
-                        .orElseThrow(() ->
-                                new BadCredentialsException(
-                                        "Device not registered"
-                                )
-                        );
+                );
 
         validateDeviceAssignment(device, principal);
     }
@@ -369,7 +365,7 @@ public class TableSessionServiceImpl
     }
 
     // ==========================================
-    // GENERATE SESSION NUMBER
+    // SESSION NUMBER
     // ==========================================
 
     private String generateSessionNumber() {
@@ -383,7 +379,7 @@ public class TableSessionServiceImpl
                 + UUID.randomUUID()
                 .toString()
                 .replace("-", "")
-                .toUpperCase(java.util.Locale.ROOT);
+                .toUpperCase(Locale.ROOT);
     }
 
     // ==========================================

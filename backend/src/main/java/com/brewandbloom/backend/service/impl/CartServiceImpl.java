@@ -7,27 +7,11 @@ import com.brewandbloom.backend.dto.response.CartItemResponse;
 import com.brewandbloom.backend.dto.response.CartResponse;
 import com.brewandbloom.backend.dto.response.PriceCalculationResponse;
 
-import com.brewandbloom.backend.entity.Cart;
-import com.brewandbloom.backend.entity.CartItem;
-import com.brewandbloom.backend.entity.CartItemCustomization;
-import com.brewandbloom.backend.entity.Product;
-import com.brewandbloom.backend.entity.ProductSize;
-import com.brewandbloom.backend.entity.User;
-
+import com.brewandbloom.backend.entity.*;
 import com.brewandbloom.backend.enums.Role;
-
 import com.brewandbloom.backend.exception.BusinessRuleException;
 import com.brewandbloom.backend.exception.ResourceNotFoundException;
-
-import com.brewandbloom.backend.repository.CartRepository;
-import com.brewandbloom.backend.repository.CartItemRepository;
-import com.brewandbloom.backend.repository.CartItemCustomizationRepository;
-import com.brewandbloom.backend.repository.CartUserLockRepository;
-import com.brewandbloom.backend.repository.ProductRepository;
-import com.brewandbloom.backend.repository.ProductSizeRepository;
-import com.brewandbloom.backend.repository.CustomizationOptionRepository;
-import com.brewandbloom.backend.repository.UserRepository;
-
+import com.brewandbloom.backend.repository.*;
 import com.brewandbloom.backend.service.CartService;
 import com.brewandbloom.backend.service.PriceCalculationService;
 
@@ -36,6 +20,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.annotation.Propagation;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -54,18 +39,14 @@ public class CartServiceImpl implements CartService {
             new BigDecimal("0.00");
 
     private final CartRepository cartRepository;
-
     private final CartItemRepository cartItemRepository;
 
     private final CartItemCustomizationRepository
             cartItemCustomizationRepository;
 
     private final CartUserLockRepository cartUserLockRepository;
-
     private final UserRepository userRepository;
-
     private final ProductRepository productRepository;
-
     private final ProductSizeRepository productSizeRepository;
 
     private final CustomizationOptionRepository
@@ -73,9 +54,8 @@ public class CartServiceImpl implements CartService {
 
     private final PriceCalculationService priceCalculationService;
 
-
     // ==========================================
-    // GET CART
+    // LEGACY CUSTOMER CART OPERATIONS
     // ==========================================
 
     @Override
@@ -88,11 +68,6 @@ public class CartServiceImpl implements CartService {
                 .orElseGet(this::buildEmptyCartResponse);
     }
 
-
-    // ==========================================
-    // ADD ITEM
-    // ==========================================
-
     @Override
     @Transactional
     public CartResponse addItem(
@@ -100,7 +75,80 @@ public class CartServiceImpl implements CartService {
             CartItemRequest request
     ) {
 
-        Cart cart = getOrCreateCartForUpdate(email);
+        return addItemToCart(
+                getOrCreateCartForUpdate(email),
+                request
+        );
+    }
+
+    @Override
+    @Transactional
+    public CartResponse updateItem(
+            String email,
+            UUID itemId,
+            CartItemRequest request
+    ) {
+
+        return updateCartItem(
+                getExistingCartForUpdate(email),
+                itemId,
+                request
+        );
+    }
+
+    @Override
+    @Transactional
+    public CartResponse updateQuantity(
+            String email,
+            UUID itemId,
+            CartQuantityRequest request
+    ) {
+
+        return updateCartItemQuantity(
+                getExistingCartForUpdate(email),
+                itemId,
+                request
+        );
+    }
+
+    @Override
+    @Transactional
+    public CartResponse removeItem(
+            String email,
+            UUID itemId
+    ) {
+
+        return removeCartItem(
+                getExistingCartForUpdate(email),
+                itemId
+        );
+    }
+
+    @Override
+    @Transactional
+    public CartResponse clearCart(String email) {
+
+        User user = getLockedCustomer(email);
+
+        Cart cart = cartRepository
+                .findByUserIdForUpdate(user.getId())
+                .orElse(null);
+
+        return cart == null
+                ? buildEmptyCartResponse()
+                : clearCartContents(cart);
+    }
+
+    // ==========================================
+    // SHARED CART OPERATIONS
+    // Caller must validate and lock cart owner.
+    // ==========================================
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    public CartResponse addItemToCart(
+            Cart cart,
+            CartItemRequest request
+    ) {
 
         if (cartItemRepository.countByCart_Id(cart.getId())
                 >= MAX_CART_ITEMS) {
@@ -133,20 +181,12 @@ public class CartServiceImpl implements CartService {
         return buildCartResponse(cart);
     }
 
-
-    // ==========================================
-    // UPDATE ITEM CONFIGURATION
-    // ==========================================
-
-    @Override
-    @Transactional
-    public CartResponse updateItem(
-            String email,
+    @Transactional(propagation = Propagation.MANDATORY)
+    public CartResponse updateCartItem(
+            Cart cart,
             UUID itemId,
             CartItemRequest request
     ) {
-
-        Cart cart = getExistingCartForUpdate(email);
 
         CartItem item = getOwnedItem(cart, itemId);
 
@@ -175,20 +215,12 @@ public class CartServiceImpl implements CartService {
         return buildCartResponse(cart);
     }
 
-
-    // ==========================================
-    // UPDATE QUANTITY
-    // ==========================================
-
-    @Override
-    @Transactional
-    public CartResponse updateQuantity(
-            String email,
+    @Transactional(propagation = Propagation.MANDATORY)
+    public CartResponse updateCartItemQuantity(
+            Cart cart,
             UUID itemId,
             CartQuantityRequest request
     ) {
-
-        Cart cart = getExistingCartForUpdate(email);
 
         CartItem item = getOwnedItem(cart, itemId);
 
@@ -206,7 +238,6 @@ public class CartServiceImpl implements CartService {
         priceCalculationService.calculatePrice(priceRequest);
 
         item.setQuantity(request.getQuantity());
-
         item.setUpdatedAt(Instant.now());
 
         cartItemRepository.saveAndFlush(item);
@@ -216,19 +247,11 @@ public class CartServiceImpl implements CartService {
         return buildCartResponse(cart);
     }
 
-
-    // ==========================================
-    // REMOVE ITEM
-    // ==========================================
-
-    @Override
-    @Transactional
-    public CartResponse removeItem(
-            String email,
+    @Transactional(propagation = Propagation.MANDATORY)
+    public CartResponse removeCartItem(
+            Cart cart,
             UUID itemId
     ) {
-
-        Cart cart = getExistingCartForUpdate(email);
 
         CartItem item = getOwnedItem(cart, itemId);
 
@@ -238,7 +261,6 @@ public class CartServiceImpl implements CartService {
         cartItemCustomizationRepository.flush();
 
         cartItemRepository.delete(item);
-
         cartItemRepository.flush();
 
         touchCart(cart);
@@ -246,44 +268,27 @@ public class CartServiceImpl implements CartService {
         return buildCartResponse(cart);
     }
 
-
-    // ==========================================
-    // CLEAR CART
-    // ==========================================
-
-    @Override
-    @Transactional
-    public CartResponse clearCart(String email) {
-
-        User user = getLockedCustomer(email);
-
-        Cart cart = cartRepository
-                .findByUserIdForUpdate(user.getId())
-                .orElse(null);
-
-        if (cart == null) {
-            return buildEmptyCartResponse();
-        }
+    @Transactional(propagation = Propagation.MANDATORY)
+    public CartResponse clearCartContents(Cart cart) {
 
         cartItemCustomizationRepository
                 .deleteByCartItem_Cart_Id(cart.getId());
 
         cartItemCustomizationRepository.flush();
 
-        List<CartItem> items = cartItemRepository
-                .findByCart_IdOrderByCreatedAtAsc(
-                        cart.getId()
-                );
+        List<CartItem> items =
+                cartItemRepository
+                        .findByCart_IdOrderByCreatedAtAsc(
+                                cart.getId()
+                        );
 
         cartItemRepository.deleteAll(items);
-
         cartItemRepository.flush();
 
         touchCart(cart);
 
         return buildCartResponse(cart);
     }
-
 
     // ==========================================
     // CUSTOMER VALIDATION
@@ -330,9 +335,8 @@ public class CartServiceImpl implements CartService {
         }
     }
 
-
     // ==========================================
-    // CART MANAGEMENT
+    // CUSTOMER CART OWNERSHIP
     // ==========================================
 
     private Cart getOrCreateCartForUpdate(String email) {
@@ -370,10 +374,7 @@ public class CartServiceImpl implements CartService {
     ) {
 
         return cartItemRepository
-                .findByIdAndCart_Id(
-                        itemId,
-                        cart.getId()
-                )
+                .findByIdAndCart_Id(itemId, cart.getId())
                 .orElseThrow(() ->
                         new ResourceNotFoundException(
                                 "Cart item not found"
@@ -388,25 +389,22 @@ public class CartServiceImpl implements CartService {
         cartRepository.saveAndFlush(cart);
     }
 
-
     // ==========================================
-    // PRICE & CONFIGURATION VALIDATION
+    // PRICE VALIDATION
     // ==========================================
 
     private PriceCalculationResponse validateConfiguration(
             CartItemRequest request
     ) {
 
-        PriceCalculationRequest priceRequest =
+        return priceCalculationService.calculatePrice(
                 createPriceRequest(
                         request.getProductId(),
                         request.getProductSizeId(),
                         request.getCustomizationOptionIds(),
                         request.getQuantity()
-                );
-
-        return priceCalculationService
-                .calculatePrice(priceRequest);
+                )
+        );
     }
 
     private PriceCalculationRequest createPriceRequest(
@@ -420,11 +418,8 @@ public class CartServiceImpl implements CartService {
                 new PriceCalculationRequest();
 
         request.setProductId(productId);
-
         request.setProductSizeId(productSizeId);
-
         request.setCustomizationOptionIds(optionIds);
-
         request.setQuantity(quantity);
 
         return request;
@@ -461,9 +456,7 @@ public class CartServiceImpl implements CartService {
         }
 
         item.setProduct(product);
-
         item.setProductSize(productSize);
-
         item.setQuantity(price.getQuantity());
 
         item.setSpecialInstructions(
@@ -492,7 +485,6 @@ public class CartServiceImpl implements CartService {
 
         return normalized;
     }
-
 
     // ==========================================
     // CUSTOMIZATION MANAGEMENT
@@ -548,14 +540,11 @@ public class CartServiceImpl implements CartService {
                 : item.getProductSize().getId();
     }
 
-
     // ==========================================
-    // CART ITEM RESPONSE
+    // ITEM RESPONSE
     // ==========================================
 
-    private CartItemResponse buildItemResponse(
-            CartItem item
-    ) {
+    private CartItemResponse buildItemResponse(CartItem item) {
 
         List<UUID> optionIds =
                 getSelectedOptionIds(item.getId());
@@ -587,17 +576,15 @@ public class CartServiceImpl implements CartService {
 
         try {
 
-            PriceCalculationRequest request =
-                    createPriceRequest(
-                            product.getId(),
-                            getProductSizeId(item),
-                            optionIds,
-                            item.getQuantity()
-                    );
-
             PriceCalculationResponse price =
-                    priceCalculationService
-                            .calculatePrice(request);
+                    priceCalculationService.calculatePrice(
+                            createPriceRequest(
+                                    product.getId(),
+                                    getProductSizeId(item),
+                                    optionIds,
+                                    item.getQuantity()
+                            )
+                    );
 
             return builder
                     .basePrice(price.getBasePrice())
@@ -623,19 +610,20 @@ public class CartServiceImpl implements CartService {
                     .totalPrice(null)
                     .selectedCustomizations(List.of())
                     .valid(false)
-                    .validationMessage(
-                            exception.getMessage()
-                    )
+                    .validationMessage(exception.getMessage())
                     .build();
         }
     }
 
-
     // ==========================================
-    // CART RESPONSE
+    // SHARED CART RESPONSE
     // ==========================================
 
-    private CartResponse buildCartResponse(Cart cart) {
+    @Transactional(
+            readOnly = true,
+            propagation = Propagation.MANDATORY
+    )
+    public CartResponse buildCartResponse(Cart cart) {
 
         List<CartItemResponse> items =
                 cartItemRepository
@@ -659,10 +647,6 @@ public class CartServiceImpl implements CartService {
                 .map(CartItemResponse::getTotalPrice)
                 .reduce(ZERO, BigDecimal::add);
 
-        boolean checkoutAllowed =
-                !items.isEmpty()
-                        && invalidItemCount == 0;
-
         return CartResponse.builder()
                 .cartId(cart.getId())
                 .items(items)
@@ -671,13 +655,16 @@ public class CartServiceImpl implements CartService {
                 .invalidItemCount(invalidItemCount)
                 .subtotal(subtotal)
                 .currency("LKR")
-                .checkoutAllowed(checkoutAllowed)
+                .checkoutAllowed(
+                        !items.isEmpty()
+                                && invalidItemCount == 0
+                )
                 .createdAt(cart.getCreatedAt())
                 .updatedAt(cart.getUpdatedAt())
                 .build();
     }
 
-    private CartResponse buildEmptyCartResponse() {
+    public CartResponse buildEmptyCartResponse() {
 
         return CartResponse.builder()
                 .cartId(null)

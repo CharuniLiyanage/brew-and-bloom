@@ -2,6 +2,7 @@ package com.brewandbloom.backend.repository;
 
 import com.brewandbloom.backend.entity.Cart;
 import jakarta.persistence.LockModeType;
+
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
@@ -27,5 +28,23 @@ public interface CartRepository
             """)
     Optional<Cart> findByUserIdForUpdate(
             @Param("userId") UUID userId
+    );
+
+    Optional<Cart> findByTableSession_Id(
+            UUID sessionId
+    );
+
+    boolean existsByTableSession_Id(
+            UUID sessionId
+    );
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+            SELECT c
+            FROM Cart c
+            WHERE c.tableSession.id = :sessionId
+            """)
+    Optional<Cart> findBySessionIdForUpdate(
+            @Param("sessionId") UUID sessionId
     );
 }
