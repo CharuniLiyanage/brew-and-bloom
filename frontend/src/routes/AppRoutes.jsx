@@ -27,6 +27,11 @@ import AdminDashboardPage from "../pages/admin/AdminDashboardPage";
 import AdminCategoriesPage from "../pages/admin/AdminCategoriesPage";
 import AdminProductsPage from "../pages/admin/AdminProductsPage";
 import AdminCustomizationPage from "../pages/admin/AdminCustomizationPage";
+import AdminTablesPage from "../pages/admin/AdminTablesPage";
+
+// Kiosk Pages
+import DevicePairingPage from "../pages/kiosk/DevicePairingPage";
+import KioskWelcomePage from "../pages/kiosk/KioskWelcomePage";
 
 // Common
 import PlaceholderPage from "../components/common/PlaceholderPage";
@@ -34,6 +39,7 @@ import PlaceholderPage from "../components/common/PlaceholderPage";
 // Route Guards
 import ProtectedRoute from "./ProtectedRoute";
 import GuestRoute from "./GuestRoute";
+import DeviceProtectedRoute from "../pages/kiosk/DeviceProtectedRoute";
 
 export default function AppRoutes() {
   return (
@@ -45,10 +51,7 @@ export default function AppRoutes() {
 
         <Route index element={<HomePage />} />
 
-        <Route
-          path="menu"
-          element={<MenuPage />}
-        />
+        <Route path="menu" element={<MenuPage />} />
 
         <Route
           path="customize"
@@ -84,10 +87,7 @@ export default function AppRoutes() {
           }
         >
 
-          <Route
-            path="cart"
-            element={<CartPage />}
-          />
+          <Route path="cart" element={<CartPage />} />
 
           <Route
             path="profile"
@@ -153,6 +153,11 @@ export default function AppRoutes() {
           <Route
             path="customization"
             element={<AdminCustomizationPage />}
+          />
+
+          <Route
+            path="tables"
+            element={<AdminTablesPage />}
           />
 
           <Route
@@ -235,10 +240,22 @@ export default function AppRoutes() {
       <Route path="kiosk" element={<KioskLayout />}>
 
         <Route
-          path=":tableId"
-          element={
-            <PlaceholderPage title="Smart Table Ordering" />
-          }
+          path="pair"
+          element={<DevicePairingPage />}
+        />
+
+        <Route element={<DeviceProtectedRoute />}>
+
+          <Route
+            index
+            element={<KioskWelcomePage />}
+          />
+
+        </Route>
+
+        <Route
+          path="*"
+          element={<NotFoundPage />}
         />
 
       </Route>
