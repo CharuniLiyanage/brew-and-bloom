@@ -1,4 +1,3 @@
-
 import { useEffect, useRef, useState } from "react";
 
 import {
@@ -9,7 +8,6 @@ import {
 } from "react-router-dom";
 
 import {
-  ShoppingBag,
   UserRound,
   Menu,
   X,
@@ -30,6 +28,8 @@ import {
 } from "framer-motion";
 
 import Logo from "../common/Logo";
+import CartButton from "./CartButton";
+
 import useAuthStore from "../../store/authStore";
 
 const navigationLinks = [
@@ -105,10 +105,16 @@ export default function Navbar() {
 
   /* Authentication state */
 
-  const user = useAuthStore((state) => state.user);
+  const user = useAuthStore(
+    (state) => state.user
+  );
 
   const isAuthenticated = useAuthStore(
     (state) => state.isAuthenticated
+  );
+
+  const accessToken = useAuthStore(
+    (state) => state.accessToken
   );
 
   const expiresAt = useAuthStore(
@@ -121,6 +127,7 @@ export default function Navbar() {
 
   const isLoggedIn = Boolean(
     isAuthenticated &&
+    accessToken &&
     user &&
     expiresAt &&
     Date.now() < expiresAt
@@ -166,7 +173,10 @@ export default function Navbar() {
     });
 
     return () =>
-      window.removeEventListener("scroll", handleScroll);
+      window.removeEventListener(
+        "scroll",
+        handleScroll
+      );
   }, []);
 
   /* Close menus when clicking outside */
@@ -211,7 +221,10 @@ export default function Navbar() {
       }
     };
 
-    window.addEventListener("keydown", handleKeyDown);
+    window.addEventListener(
+      "keydown",
+      handleKeyDown
+    );
 
     return () =>
       window.removeEventListener(
@@ -231,7 +244,9 @@ export default function Navbar() {
 
   const handleLogout = () => {
     closeMenus();
+
     logout();
+
     navigate("/", { replace: true });
   };
 
@@ -315,16 +330,14 @@ export default function Navbar() {
 
         <div className="flex shrink-0 items-center gap-1 sm:gap-2">
 
-          {/* Shopping cart */}
+          {/* Shopping Cart with Dynamic Counter */}
 
-          <Link
-            to="/cart"
-            aria-label="Shopping cart"
+          <CartButton
+            isLoggedIn={isLoggedIn}
+            isCustomer={isCustomer}
             className={iconClass}
             onClick={closeMenus}
-          >
-            <ShoppingBag size={21} strokeWidth={1.7} />
-          </Link>
+          />
 
           {/* ========================================
               DESKTOP ACCOUNT

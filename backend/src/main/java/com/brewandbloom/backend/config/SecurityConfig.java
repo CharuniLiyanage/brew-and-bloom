@@ -86,19 +86,15 @@ public class SecurityConfig {
 
         http
 
-                // Disable CSRF for stateless JWT authentication
                 .csrf(AbstractHttpConfigurer::disable)
 
-                // Configure CORS
                 .cors(cors -> cors.configurationSource(
                         corsConfigurationSource()
                 ))
 
-                // Disable default login mechanisms
                 .formLogin(AbstractHttpConfigurer::disable)
                 .httpBasic(AbstractHttpConfigurer::disable)
 
-                // Stateless authentication
                 .sessionManagement(session ->
                         session.sessionCreationPolicy(
                                 SessionCreationPolicy.STATELESS
@@ -106,6 +102,7 @@ public class SecurityConfig {
                 )
 
                 // Authentication and authorization errors
+
                 .exceptionHandling(exception -> exception
 
                         .authenticationEntryPoint(
@@ -124,15 +121,18 @@ public class SecurityConfig {
                 )
 
                 // API access rules
+
                 .authorizeHttpRequests(auth -> auth
 
                         // CORS preflight requests
+
                         .requestMatchers(
                                 HttpMethod.OPTIONS,
                                 "/**"
                         ).permitAll()
 
                         // Public authentication endpoints
+
                         .requestMatchers(
                                 HttpMethod.POST,
                                 "/api/auth/register",
@@ -141,6 +141,7 @@ public class SecurityConfig {
                         ).permitAll()
 
                         // Public health endpoints
+
                         .requestMatchers(
                                 HttpMethod.GET,
                                 "/actuator/health",
@@ -148,23 +149,41 @@ public class SecurityConfig {
                         ).permitAll()
 
                         // Public customer menu
+
                         .requestMatchers(
                                 HttpMethod.GET,
                                 "/api/menu/**"
                         ).permitAll()
 
+                        // Public price calculation
+
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/menu/calculate-price"
+                        ).permitAll()
+
                         // Customer profile management
+
                         .requestMatchers(
                                 HttpMethod.PUT,
                                 "/api/users/me"
                         ).hasRole("CUSTOMER")
 
+                        // Customer shopping cart
+
+                        .requestMatchers(
+                                "/api/cart",
+                                "/api/cart/**"
+                        ).hasRole("CUSTOMER")
+
                         // Admin endpoints
+
                         .requestMatchers(
                                 "/api/admin/**"
                         ).hasRole("ADMIN")
 
                         // Cashier endpoints
+
                         .requestMatchers(
                                 "/api/cashier/**"
                         ).hasAnyRole(
@@ -173,6 +192,7 @@ public class SecurityConfig {
                         )
 
                         // Barista endpoints
+
                         .requestMatchers(
                                 "/api/barista/**"
                         ).hasAnyRole(
@@ -181,6 +201,7 @@ public class SecurityConfig {
                         )
 
                         // Waiter endpoints
+
                         .requestMatchers(
                                 "/api/waiter/**"
                         ).hasAnyRole(
@@ -189,15 +210,14 @@ public class SecurityConfig {
                         )
 
                         // All remaining endpoints
+
                         .anyRequest().authenticated()
                 )
 
-                // Register authentication provider
                 .authenticationProvider(
                         authenticationProvider()
                 )
 
-                // Register JWT filter
                 .addFilterBefore(
                         jwtAuthenticationFilter,
                         UsernamePasswordAuthenticationFilter.class

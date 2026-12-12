@@ -1,18 +1,21 @@
-
-import { Navigate, Outlet } from "react-router-dom";
+import {
+  Navigate,
+  Outlet,
+  useLocation,
+} from "react-router-dom";
 
 import useAuthStore from "../store/authStore";
 
-const ROLE_ROUTES = {
-  CUSTOMER: "/",
-  ADMIN: "/admin",
-  CASHIER: "/staff/cashier",
-  BARISTA: "/staff/barista",
-  WAITER: "/staff/waiter",
-};
+import {
+  getAuthDestination,
+} from "../utils/authNavigation";
 
 export default function GuestRoute({ children }) {
-  const user = useAuthStore((state) => state.user);
+  const location = useLocation();
+
+  const user = useAuthStore(
+    (state) => state.user
+  );
 
   const accessToken = useAuthStore(
     (state) => state.accessToken
@@ -26,7 +29,7 @@ export default function GuestRoute({ children }) {
     (state) => state.isAuthenticated
   );
 
-  // Check whether the user has a valid session
+  // Check whether the user has a valid session.
 
   const hasValidSession =
     isAuthenticated &&
@@ -35,25 +38,23 @@ export default function GuestRoute({ children }) {
     expiresAt &&
     Date.now() < expiresAt;
 
-  // Redirect authenticated users
+  // Redirect authenticated users.
 
   if (hasValidSession) {
-    const redirectPath = Object.hasOwn(
-      ROLE_ROUTES,
-      user.role
-    )
-      ? ROLE_ROUTES[user.role]
-      : "/unauthorized";
+    const destination = getAuthDestination(
+      user.role,
+      location.state?.from
+    );
 
     return (
       <Navigate
-        to={redirectPath}
+        to={destination}
         replace
       />
     );
   }
 
-  // Allow guests to access authentication pages
+  // Allow guests to access authentication pages.
 
   return children ?? <Outlet />;
 }
