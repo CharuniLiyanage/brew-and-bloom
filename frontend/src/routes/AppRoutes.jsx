@@ -8,75 +8,85 @@ import AdminLayout from "../layouts/AdminLayout";
 import StaffLayout from "../layouts/StaffLayout";
 import KioskLayout from "../layouts/KioskLayout";
 
-// Public pages
+// Public Pages
 import HomePage from "../pages/public/HomePage";
+import MenuPage from "../pages/public/MenuPage";
 import NotFoundPage from "../pages/public/NotFoundPage";
 import UnauthorizedPage from "../pages/public/UnauthorizedPage";
 
-// Authentication pages
+// Authentication
 import LoginPage from "../pages/auth/LoginPage";
 import RegisterPage from "../pages/auth/RegisterPage";
 
-// Customer pages
+// Customer Pages
 import ProfilePage from "../pages/customer/ProfilePage";
 
-// Common components
+// Admin Pages
+import AdminDashboardPage from "../pages/admin/AdminDashboardPage";
+import AdminCategoriesPage from "../pages/admin/AdminCategoriesPage";
+import AdminProductsPage from "../pages/admin/AdminProductsPage";
+import AdminCustomizationPage from "../pages/admin/AdminCustomizationPage";
+
+// Common
 import PlaceholderPage from "../components/common/PlaceholderPage";
 
-// Route guards
+// Route Guards
 import ProtectedRoute from "./ProtectedRoute";
 import GuestRoute from "./GuestRoute";
 
 export default function AppRoutes() {
   return (
     <Routes>
-
-      {/* ========================================
-          PUBLIC AND CUSTOMER ROUTES
-      ======================================== */}
-
+      {/* Public Website */}
       <Route element={<PublicLayout />}>
-
         <Route index element={<HomePage />} />
 
         <Route
           path="menu"
-          element={<PlaceholderPage title="Our Menu" />}
+          element={<MenuPage />}
         />
 
         <Route
           path="customize"
-          element={<PlaceholderPage title="Craft Your Coffee" />}
+          element={
+            <PlaceholderPage title="Craft Your Coffee" />
+          }
         />
 
         <Route
           path="reservations"
-          element={<PlaceholderPage title="Reserve a Table" />}
+          element={
+            <PlaceholderPage title="Reserve a Table" />
+          }
         />
 
         <Route
           path="about"
-          element={<PlaceholderPage title="Our Story" />}
+          element={
+            <PlaceholderPage title="About Us" />
+          }
         />
 
         <Route
           path="contact"
-          element={<PlaceholderPage title="Contact Us" />}
+          element={
+            <PlaceholderPage title="Contact Us" />
+          }
         />
 
         <Route
           path="cart"
-          element={<PlaceholderPage title="Shopping Cart" />}
+          element={
+            <PlaceholderPage title="Your Cart" />
+          }
         />
 
-        {/* Protected customer routes */}
-
+        {/* Customer Protected Pages */}
         <Route
           element={
             <ProtectedRoute allowedRoles={["CUSTOMER"]} />
           }
         >
-
           <Route
             path="profile"
             element={<ProfilePage />}
@@ -84,21 +94,16 @@ export default function AppRoutes() {
 
           <Route
             path="orders"
-            element={<PlaceholderPage title="My Orders" />}
+            element={
+              <PlaceholderPage title="My Orders" />
+            }
           />
-
         </Route>
-
       </Route>
 
-      {/* ========================================
-          AUTHENTICATION ROUTES
-      ======================================== */}
-
+      {/* Authentication */}
       <Route element={<GuestRoute />}>
-
         <Route element={<AuthLayout />}>
-
           <Route
             path="login"
             element={<LoginPage />}
@@ -108,36 +113,44 @@ export default function AppRoutes() {
             path="register"
             element={<RegisterPage />}
           />
-
         </Route>
-
       </Route>
 
-      {/* ========================================
-          ADMIN ROUTES
-      ======================================== */}
-
+      {/* Admin Portal */}
       <Route
         element={
           <ProtectedRoute allowedRoles={["ADMIN"]} />
         }
       >
-
         <Route path="admin" element={<AdminLayout />}>
-
           <Route
             index
-            element={<PlaceholderPage title="Admin Dashboard" />}
+            element={<AdminDashboardPage />}
           />
 
-        </Route>
+          <Route
+            path="categories"
+            element={<AdminCategoriesPage />}
+          />
 
+          <Route
+            path="products"
+            element={<AdminProductsPage />}
+          />
+
+          <Route
+            path="customization"
+            element={<AdminCustomizationPage />}
+          />
+
+          <Route
+            path="*"
+            element={<NotFoundPage />}
+          />
+        </Route>
       </Route>
 
-      {/* ========================================
-          STAFF ROUTES
-      ======================================== */}
-
+      {/* Staff Portal */}
       <Route
         element={
           <ProtectedRoute
@@ -150,11 +163,7 @@ export default function AppRoutes() {
           />
         }
       >
-
         <Route path="staff" element={<StaffLayout />}>
-
-          {/* Cashier routes */}
-
           <Route
             element={
               <ProtectedRoute
@@ -162,17 +171,13 @@ export default function AppRoutes() {
               />
             }
           >
-
             <Route
               path="cashier"
               element={
                 <PlaceholderPage title="Cashier Dashboard" />
               }
             />
-
           </Route>
-
-          {/* Barista routes */}
 
           <Route
             element={
@@ -181,17 +186,13 @@ export default function AppRoutes() {
               />
             }
           >
-
             <Route
               path="barista"
               element={
                 <PlaceholderPage title="Barista Dashboard" />
               }
             />
-
           </Route>
-
-          {/* Waiter routes */}
 
           <Route
             element={
@@ -200,51 +201,37 @@ export default function AppRoutes() {
               />
             }
           >
-
             <Route
               path="waiter"
               element={
                 <PlaceholderPage title="Waiter Dashboard" />
               }
             />
-
           </Route>
-
         </Route>
-
       </Route>
 
-      {/* ========================================
-          SMART TABLE KIOSK ROUTES
-      ======================================== */}
-
-      {/* Device authentication will be added later */}
-
+      {/* Smart Table Kiosk */}
       <Route path="kiosk" element={<KioskLayout />}>
-
         <Route
           path=":tableId"
           element={
             <PlaceholderPage title="Smart Table Ordering" />
           }
         />
-
       </Route>
 
-      {/* ========================================
-          ERROR ROUTES
-      ======================================== */}
-
+      {/* Unauthorized */}
       <Route
         path="unauthorized"
         element={<UnauthorizedPage />}
       />
 
+      {/* Not Found */}
       <Route
         path="*"
         element={<NotFoundPage />}
       />
-
     </Routes>
   );
 }
