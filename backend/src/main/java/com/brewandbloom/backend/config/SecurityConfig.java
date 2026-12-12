@@ -2,6 +2,8 @@ package com.brewandbloom.backend.config;
 
 import com.brewandbloom.backend.security.CustomUserDetailsService;
 import com.brewandbloom.backend.security.JwtAuthenticationFilter;
+import com.brewandbloom.backend.security.DeviceAuthenticationFilter;
+import com.brewandbloom.backend.service.TableDeviceService;
 
 import lombok.RequiredArgsConstructor;
 
@@ -38,17 +40,13 @@ import java.util.List;
 @RequiredArgsConstructor
 public class SecurityConfig {
 
-    private final JwtAuthenticationFilter
-            jwtAuthenticationFilter;
+    private final JwtAuthenticationFilter jwtAuthenticationFilter;
 
-    private final CustomUserDetailsService
-            userDetailsService;
+    private final CustomUserDetailsService userDetailsService;
 
     private final PasswordEncoder passwordEncoder;
 
-    // ==========================================
-    // AUTHENTICATION PROVIDER
-    // ==========================================
+    private final TableDeviceService tableDeviceService;
 
     @Bean
     public DaoAuthenticationProvider authenticationProvider() {
@@ -63,10 +61,6 @@ public class SecurityConfig {
         return provider;
     }
 
-    // ==========================================
-    // AUTHENTICATION MANAGER
-    // ==========================================
-
     @Bean
     public AuthenticationManager authenticationManager() {
 
@@ -74,10 +68,6 @@ public class SecurityConfig {
                 authenticationProvider()
         );
     }
-
-    // ==========================================
-    // SECURITY FILTER CHAIN
-    // ==========================================
 
     @Bean
     public SecurityFilterChain securityFilterChain(
@@ -93,6 +83,7 @@ public class SecurityConfig {
                 ))
 
                 .formLogin(AbstractHttpConfigurer::disable)
+
                 .httpBasic(AbstractHttpConfigurer::disable)
 
                 .sessionManagement(session ->
@@ -100,8 +91,6 @@ public class SecurityConfig {
                                 SessionCreationPolicy.STATELESS
                         )
                 )
-
-                // Authentication and authorization errors
 
                 .exceptionHandling(exception -> exception
 
@@ -120,18 +109,14 @@ public class SecurityConfig {
                         )
                 )
 
-                // API access rules
-
                 .authorizeHttpRequests(auth -> auth
-
-                        // CORS preflight requests
 
                         .requestMatchers(
                                 HttpMethod.OPTIONS,
                                 "/**"
                         ).permitAll()
 
-                        // Public authentication endpoints
+                        // Public user authentication
 
                         .requestMatchers(
                                 HttpMethod.POST,
@@ -140,7 +125,20 @@ public class SecurityConfig {
                                 "/api/auth/google"
                         ).permitAll()
 
-                        // Public health endpoints
+                        // Public device pairing
+
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/kiosk/devices/pair"
+                        ).permitAll()
+
+                        // Registered table devices only
+
+                        .requestMatchers(
+                                "/api/kiosk/**"
+                        ).hasRole("TABLE_DEVICE")
+
+                        // Health endpoints
 
                         .requestMatchers(
                                 HttpMethod.GET,
@@ -148,28 +146,26 @@ public class SecurityConfig {
                                 "/actuator/health/**"
                         ).permitAll()
 
-                        // Public customer menu
+                        // Public menu
 
                         .requestMatchers(
                                 HttpMethod.GET,
                                 "/api/menu/**"
                         ).permitAll()
 
-                        // Public price calculation
-
                         .requestMatchers(
                                 HttpMethod.POST,
                                 "/api/menu/calculate-price"
                         ).permitAll()
 
-                        // Customer profile management
+                        // Customer profile
 
                         .requestMatchers(
                                 HttpMethod.PUT,
                                 "/api/users/me"
                         ).hasRole("CUSTOMER")
 
-                        // Customer shopping cart
+                        // Customer cart - temporary
 
                         .requestMatchers(
                                 "/api/cart",
@@ -182,36 +178,29 @@ public class SecurityConfig {
                                 "/api/admin/**"
                         ).hasRole("ADMIN")
 
-                        // Cashier endpoints
+                        // Staff endpoints
 
                         .requestMatchers(
                                 "/api/cashier/**"
-                        ).hasAnyRole(
-                                "CASHIER",
-                                "ADMIN"
-                        )
-
-                        // Barista endpoints
+                        ).hasAnyRole("CASHIER", "ADMIN")
 
                         .requestMatchers(
                                 "/api/barista/**"
-                        ).hasAnyRole(
-                                "BARISTA",
-                                "ADMIN"
-                        )
-
-                        // Waiter endpoints
+                        ).hasAnyRole("BARISTA", "ADMIN")
 
                         .requestMatchers(
                                 "/api/waiter/**"
-                        ).hasAnyRole(
-                                "WAITER",
-                                "ADMIN"
+                        ).hasAnyRole("WAITER", "ADMIN")
+
+                        // Existing authenticated user endpoints
+
+                        .anyRequest().hasAnyRole(
+                                "CUSTOMER",
+                                "ADMIN",
+                                "CASHIER",
+                                "BARISTA",
+                                "WAITER"
                         )
-
-                        // All remaining endpoints
-
-                        .anyRequest().authenticated()
                 )
 
                 .authenticationProvider(
@@ -221,14 +210,17 @@ public class SecurityConfig {
                 .addFilterBefore(
                         jwtAuthenticationFilter,
                         UsernamePasswordAuthenticationFilter.class
+                )
+
+                .addFilterBefore(
+                        new DeviceAuthenticationFilter(
+                                tableDeviceService
+                        ),
+                        JwtAuthenticationFilter.class
                 );
 
         return http.build();
     }
-
-    // ==========================================
-    // CORS CONFIGURATION
-    // ==========================================
 
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
@@ -237,9 +229,7 @@ public class SecurityConfig {
                 new CorsConfiguration();
 
         configuration.setAllowedOrigins(
-                List.of(
-                        "http://localhost:5173"
-                )
+                List.of("http://localhost:5173")
         );
 
         configuration.setAllowedMethods(
