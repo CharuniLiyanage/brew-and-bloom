@@ -1,6 +1,7 @@
 import { Routes, Route } from "react-router-dom";
 
 // Layouts
+
 import PublicLayout from "../layouts/PublicLayout";
 import AuthLayout from "../layouts/AuthLayout";
 import AdminLayout from "../layouts/AdminLayout";
@@ -8,6 +9,7 @@ import StaffLayout from "../layouts/StaffLayout";
 import KioskLayout from "../layouts/KioskLayout";
 
 // Public Pages
+
 import HomePage from "../pages/public/HomePage";
 import MenuPage from "../pages/public/MenuPage";
 import NotFoundPage from "../pages/public/NotFoundPage";
@@ -16,27 +18,34 @@ import CustomizePage from "../pages/public/CustomizePage";
 import CartPage from "../pages/public/CartPage";
 
 // Authentication
+
 import LoginPage from "../pages/auth/LoginPage";
 import RegisterPage from "../pages/auth/RegisterPage";
 
 // Customer Pages
+
 import ProfilePage from "../pages/customer/ProfilePage";
 
 // Admin Pages
+
 import AdminDashboardPage from "../pages/admin/AdminDashboardPage";
 import AdminCategoriesPage from "../pages/admin/AdminCategoriesPage";
 import AdminProductsPage from "../pages/admin/AdminProductsPage";
 import AdminCustomizationPage from "../pages/admin/AdminCustomizationPage";
 import AdminTablesPage from "../pages/admin/AdminTablesPage";
+import AdminTableSessionsPage from "../pages/admin/AdminTableSessionsPage";
 
 // Kiosk Pages
+
 import DevicePairingPage from "../pages/kiosk/DevicePairingPage";
 import KioskWelcomePage from "../pages/kiosk/KioskWelcomePage";
 
 // Common
+
 import PlaceholderPage from "../components/common/PlaceholderPage";
 
 // Route Guards
+
 import ProtectedRoute from "./ProtectedRoute";
 import GuestRoute from "./GuestRoute";
 import DeviceProtectedRoute from "../pages/kiosk/DeviceProtectedRoute";
@@ -102,7 +111,6 @@ export default function AppRoutes() {
           />
 
         </Route>
-
       </Route>
 
       {/* Authentication */}
@@ -122,7 +130,6 @@ export default function AppRoutes() {
           />
 
         </Route>
-
       </Route>
 
       {/* Admin Portal */}
@@ -161,12 +168,16 @@ export default function AppRoutes() {
           />
 
           <Route
+            path="table-sessions"
+            element={<AdminTableSessionsPage />}
+          />
+
+          <Route
             path="*"
             element={<NotFoundPage />}
           />
 
         </Route>
-
       </Route>
 
       {/* Staff Portal */}
@@ -232,7 +243,6 @@ export default function AppRoutes() {
           </Route>
 
         </Route>
-
       </Route>
 
       {/* Smart Table Kiosk */}

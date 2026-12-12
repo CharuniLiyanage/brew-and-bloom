@@ -1,4 +1,3 @@
-
 import {
   LayoutDashboard,
   Layers3,
@@ -12,6 +11,7 @@ import {
   Star,
   ChartNoAxesCombined,
   Settings,
+  Activity,
 } from "lucide-react";
 
 export const adminNavigation = [
@@ -27,6 +27,7 @@ export const adminNavigation = [
       },
     ],
   },
+
   {
     title: "Menu Management",
     items: [
@@ -50,6 +51,7 @@ export const adminNavigation = [
       },
     ],
   },
+
   {
     title: "Operations",
     items: [
@@ -69,7 +71,13 @@ export const adminNavigation = [
         label: "Tables",
         path: "/admin/tables",
         icon: Armchair,
-        available: false,
+        available: true,
+      },
+      {
+        label: "Table Sessions",
+        path: "/admin/table-sessions",
+        icon: Activity,
+        available: true,
       },
       {
         label: "Inventory",
@@ -79,6 +87,7 @@ export const adminNavigation = [
       },
     ],
   },
+
   {
     title: "Management",
     items: [
@@ -110,21 +119,24 @@ export const adminNavigation = [
   },
 ];
 
-export const getAdminPageTitle = (pathname) => {
-  const navigationItems = adminNavigation.flatMap(
+export function getAdminPageTitle(pathname) {
+  const items = adminNavigation.flatMap(
     (section) => section.items
   );
 
-  const matchedItem = navigationItems
+  const match = items
     .filter((item) =>
       item.end
         ? pathname === item.path
         : pathname === item.path ||
           pathname.startsWith(`${item.path}/`)
     )
-    .sort((a, b) => b.path.length - a.path.length)[0];
+    .sort(
+      (first, second) =>
+        second.path.length - first.path.length
+    )[0];
 
-  return matchedItem?.label || "Admin Portal";
-};
+  return match?.label || "Admin Portal";
+}
 
 export default adminNavigation;
