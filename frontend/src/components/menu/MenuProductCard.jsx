@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 
 import {
@@ -8,6 +7,8 @@ import {
   SlidersHorizontal,
   Layers,
 } from "lucide-react";
+
+import MenuOrderButton from "./MenuOrderButton";
 
 export function formatMenuPrice(value) {
   const price = Number(value);
@@ -26,6 +27,11 @@ export default function MenuProductCard({
   product,
   customizable = false,
   onViewDetails,
+  onOrder,
+  isAuthenticated = false,
+  isStaffAccount = false,
+  isAdding = false,
+  orderDisabled = false,
 }) {
   const [imageFailed, setImageFailed] =
     useState(false);
@@ -41,10 +47,8 @@ export default function MenuProductCard({
         hover:-translate-y-1 hover:shadow-card"
     >
       {/* Product Image */}
-      <div
-        className="relative aspect-[4/3]
-          overflow-hidden bg-cream"
-      >
+
+      <div className="relative aspect-[4/3] overflow-hidden bg-cream">
         {product.imageUrl && !imageFailed ? (
           <img
             src={product.imageUrl}
@@ -68,10 +72,7 @@ export default function MenuProductCard({
           >
             <Coffee size={52} strokeWidth={1.1} />
 
-            <span
-              className="text-[10px] uppercase
-                tracking-[0.2em]"
-            >
+            <span className="text-[10px] uppercase tracking-[0.2em]">
               Brew & Bloom
             </span>
           </div>
@@ -101,6 +102,7 @@ export default function MenuProductCard({
       </div>
 
       {/* Product Content */}
+
       <div className="flex flex-1 flex-col p-5">
         <p
           className="text-[10px] font-medium
@@ -109,25 +111,16 @@ export default function MenuProductCard({
           {product.categoryName || "Our Menu"}
         </p>
 
-        <h3
-          className="mt-2 text-lg font-semibold
-            leading-snug text-espresso"
-        >
+        <h3 className="mt-2 text-lg font-semibold leading-snug text-espresso">
           {product.name}
         </h3>
 
-        <p
-          className="mt-2 line-clamp-2 min-h-10
-            text-xs leading-6 text-muted"
-        >
+        <p className="mt-2 line-clamp-2 min-h-10 text-xs leading-6 text-muted">
           {product.description ||
             "Lovingly crafted for your enjoyment."}
         </p>
 
-        <div
-          className="mt-4 flex flex-wrap
-            items-center gap-2"
-        >
+        <div className="mt-4 flex flex-wrap items-center gap-2">
           {customizable && (
             <span
               className="inline-flex items-center
@@ -148,7 +141,7 @@ export default function MenuProductCard({
                 font-medium text-coffee"
             >
               <Layers size={11} />
-              Multiple Sizes
+              Size Options
             </span>
           )}
         </div>
@@ -163,10 +156,7 @@ export default function MenuProductCard({
                 Base price
               </p>
 
-              <p
-                className="mt-1 text-lg
-                  font-semibold text-coffee"
-              >
+              <p className="mt-1 text-lg font-semibold text-coffee">
                 {formatMenuPrice(product.basePrice)}
               </p>
             </div>
@@ -184,10 +174,29 @@ export default function MenuProductCard({
             </button>
           </div>
 
+          {/* Ordering Button */}
+
+          <MenuOrderButton
+            product={product}
+            customizable={customizable}
+            configurationRequired={
+              !customizable &&
+              (product.hasSizes || product.customizable)
+            }
+            isAuthenticated={isAuthenticated}
+            isStaffAccount={isStaffAccount}
+            isAdding={isAdding}
+            disabled={orderDisabled}
+            onClick={() => onOrder(product)}
+            className="mt-4"
+          />
+
+          {/* View Details */}
+
           <button
             type="button"
             onClick={() => onViewDetails(product)}
-            className="mt-4 w-full rounded-full
+            className="mt-2 w-full rounded-full
               border border-coffee/30 px-4 py-3
               text-xs font-semibold text-coffee
               transition hover:bg-coffee hover:text-white"

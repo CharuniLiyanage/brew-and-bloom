@@ -20,13 +20,11 @@ import {
 import Logo from "../../components/common/Logo";
 import useAuthStore from "../../store/authStore";
 
-const ROLE_ROUTES = {
-  CUSTOMER: "/",
-  ADMIN: "/admin",
-  CASHIER: "/staff/cashier",
-  BARISTA: "/staff/barista",
-  WAITER: "/staff/waiter",
-};
+import {
+  ROLE_ROUTES,
+  getAuthDestination,
+  getAuthNavigationState,
+} from "../../utils/authNavigation";
 
 const LOGIN_IMAGE =
   `${import.meta.env.BASE_URL}images/login-bg.jpg`;
@@ -114,7 +112,7 @@ export default function LoginPage() {
     const role = response.user?.role;
 
     const destination = Object.hasOwn(ROLE_ROUTES, role)
-      ? ROLE_ROUTES[role]
+      ? getAuthDestination(role, location.state?.from)
       : null;
 
     if (!destination) {
@@ -705,6 +703,7 @@ export default function LoginPage() {
 
               <Link
                 to="/register"
+                state={getAuthNavigationState(location.state?.from)}
                 className="font-semibold text-coffee transition-colors hover:text-espresso hover:underline"
               >
 
@@ -722,7 +721,7 @@ export default function LoginPage() {
 
         <p className="text-center text-xs text-muted">
 
-          © {new Date().getFullYear()} Brew & Bloom.
+          Â© {new Date().getFullYear()} Brew & Bloom.
           All rights reserved.
 
         </p>

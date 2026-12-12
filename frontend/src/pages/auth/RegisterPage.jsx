@@ -1,6 +1,6 @@
 
 import { useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { GoogleLogin } from "@react-oauth/google";
 import { motion, useReducedMotion } from "framer-motion";
 
@@ -21,6 +21,11 @@ import {
 
 import Logo from "../../components/common/Logo";
 import useAuthStore from "../../store/authStore";
+
+import {
+  getAuthDestination,
+  getAuthNavigationState,
+} from "../../utils/authNavigation";
 
 const REGISTER_IMAGE =
   `${import.meta.env.BASE_URL}images/register-bg.jpg`;
@@ -130,6 +135,7 @@ function FormField({
 export default function RegisterPage() {
   const reduceMotion = useReducedMotion();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const register = useAuthStore((state) => state.register);
   const googleLogin = useAuthStore((state) => state.googleLogin);
@@ -313,6 +319,7 @@ export default function RegisterPage() {
       navigate("/login", {
         replace: true,
         state: {
+          ...getAuthNavigationState(location.state?.from),
           registrationSuccess: true,
           email: payload.email,
         },
@@ -394,9 +401,13 @@ export default function RegisterPage() {
 
       // Google users are automatically authenticated.
 
-      navigate("/", {
-        replace: true,
-      });
+      navigate(
+        getAuthDestination(
+          "CUSTOMER",
+          location.state?.from
+        ),
+        { replace: true }
+      );
     } catch (error) {
       const status = error.response?.status;
       const data = error.response?.data;
@@ -901,6 +912,7 @@ export default function RegisterPage() {
 
               <Link
                 to="/login"
+                state={getAuthNavigationState(location.state?.from)}
                 className="font-semibold text-coffee transition-colors hover:text-espresso hover:underline"
               >
                 Sign In
@@ -916,7 +928,7 @@ export default function RegisterPage() {
 
         <p className="text-center text-xs text-muted">
 
-          © {new Date().getFullYear()} Brew & Bloom.
+          Â© {new Date().getFullYear()} Brew & Bloom.
           All rights reserved.
 
         </p>
