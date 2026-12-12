@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 
 import {
   Coffee,
@@ -22,6 +23,8 @@ import useTableSessionStore from "../../store/tableSessionStore";
 import GuestCountModal from "../../components/kiosk/GuestCountModal";
 
 export default function KioskWelcomePage() {
+  const navigate = useNavigate();
+
   const device = useDeviceStore(
     (state) => state.device
   );
@@ -54,10 +57,47 @@ export default function KioskWelcomePage() {
 
   const hasSession = Boolean(session?.open);
 
+  const canEnterMenu = Boolean(
+    initialized &&
+    hasSession &&
+    session.status === "ACTIVE" &&
+    session.deviceId === device.id &&
+    session.tableId === device.tableId &&
+    !unavailable &&
+    !needsRefresh &&
+    !isLoading &&
+    !isStarting &&
+    !isCancelling
+  );
+
   async function handleStart(guestCount) {
     const result = await startSession(guestCount);
 
     if (result.success) {
+      setGuestModalOpen(false);
+
+      const current =
+        useTableSessionStore.getState();
+
+      const currentDevice =
+        useDeviceStore.getState().device;
+
+      if (
+        current.session?.open &&
+        current.session.status === "ACTIVE" &&
+        current.session.deviceId === currentDevice?.id &&
+        current.session.tableId === currentDevice?.tableId &&
+        currentDevice?.tableActive &&
+        currentDevice?.operationalStatus === "OPERATIONAL" &&
+        !current.needsRefresh
+      ) {
+        navigate("/kiosk/menu", {
+          replace: true,
+        });
+      }
+    } else if (
+      useTableSessionStore.getState().needsRefresh
+    ) {
       setGuestModalOpen(false);
     }
   }
@@ -65,8 +105,17 @@ export default function KioskWelcomePage() {
   async function handleCancel() {
     const result = await cancelSession();
 
-    if (result.success) {
+    if (
+      result.success ||
+      useTableSessionStore.getState().needsRefresh
+    ) {
       setConfirmCancel(false);
+    }
+  }
+
+  function handleContinue() {
+    if (canEnterMenu) {
+      navigate("/kiosk/menu");
     }
   }
 
@@ -358,29 +407,62 @@ export default function KioskWelcomePage() {
               Session: {session.sessionNumber}
             </p>
 
+            {/* Continue to Digital Menu */}
+
             {unavailable ? (
+
               <p className="mt-5 text-sm text-caramel">
                 Please contact a member of staff.
               </p>
+
+            ) : session.status === "ACTIVE" ? (
+
+              <button
+                type="button"
+                disabled={!canEnterMenu}
+                onClick={handleContinue}
+                className="mt-6 flex min-h-14 w-full
+                           items-center justify-center
+                           gap-3 rounded-2xl bg-caramel
+                           px-6 py-4 text-sm font-semibold
+                           text-espresso shadow-lg
+                           transition-all
+                           hover:bg-[#D8A574]
+                           disabled:cursor-not-allowed
+                           disabled:opacity-50"
+              >
+
+                <Coffee size={22} />
+
+                Continue to Menu
+
+                <ArrowRight size={20} />
+
+              </button>
+
             ) : (
-              <div className="mt-5 flex items-center
-                              justify-center gap-2
-                              rounded-xl bg-white/10
-                              p-4 text-sm text-white">
 
-                <Coffee
-                  size={19}
-                  className="text-caramel"
-                />
+              <div className="mt-5 rounded-xl
+                              bg-white/10 p-4
+                              text-sm text-white">
 
-                Menu experience coming next
+                Please wait for a member of staff
+                to assist with your bill.
+
               </div>
+
             )}
+
+            {/* Cancel Session */}
 
             {session.status === "ACTIVE" && (
               <button
                 type="button"
-                disabled={isCancelling}
+                disabled={
+                  isCancelling ||
+                  isStarting ||
+                  needsRefresh
+                }
                 onClick={() => {
                   clearError();
                   setConfirmCancel(true);
@@ -388,7 +470,8 @@ export default function KioskWelcomePage() {
                 className="mt-5 inline-flex
                            items-center gap-2
                            text-xs text-white/80
-                           underline underline-offset-4"
+                           underline underline-offset-4
+                           disabled:opacity-50"
               >
                 <XCircle size={16} />
 
@@ -501,8 +584,12 @@ export default function KioskWelcomePage() {
 
             <p className="mt-3 text-sm
                           leading-relaxed text-muted">
-              Your current session will be cancelled
-              and the table will become available again.
+
+              Your current session will be cancelled,
+              all items in your table cart will be
+              removed, and the table will become
+              available again.
+
             </p>
 
             {error && (
