@@ -116,7 +116,24 @@ public class GlobalExceptionHandler {
     }
 
     // ==========================================
-    // INVALID BUSINESS RULE
+    // CONTROLLED BUSINESS RULE VIOLATION
+    // ==========================================
+
+    @ExceptionHandler(BusinessRuleException.class)
+    public ResponseEntity<ErrorResponse> handleBusinessRule(
+            BusinessRuleException exception,
+            HttpServletRequest request
+    ) {
+        return buildResponse(
+                HttpStatus.BAD_REQUEST,
+                exception.getMessage(),
+                request,
+                null
+        );
+    }
+
+    // ==========================================
+    // INVALID ARGUMENT
     // ==========================================
 
     @ExceptionHandler(IllegalArgumentException.class)
