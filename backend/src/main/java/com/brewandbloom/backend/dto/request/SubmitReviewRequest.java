@@ -18,7 +18,9 @@ public record SubmitReviewRequest(
         Integer serviceRating,
 
         @Size(max = 500)
-        String comment
+        String comment,
+
+        boolean publicationConsent
 
 ) {
 }

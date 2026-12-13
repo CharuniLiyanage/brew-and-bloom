@@ -1,6 +1,9 @@
 package com.brewandbloom.backend.entity;
 
+import com.brewandbloom.backend.enums.ReviewPublicationStatus;
+
 import jakarta.persistence.*;
+
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -36,6 +39,22 @@ public class CustomerReview {
 
     @Column(length = 500)
     private String comment;
+
+    @Column(
+            name = "publication_consent",
+            nullable = false,
+            updatable = false
+    )
+    private boolean publicationConsent = false;
+
+    @Enumerated(EnumType.STRING)
+    @Column(
+            name = "publication_status",
+            nullable = false,
+            length = 20
+    )
+    private ReviewPublicationStatus publicationStatus =
+            ReviewPublicationStatus.HIDDEN;
 
     @Column(
             name = "created_at",
