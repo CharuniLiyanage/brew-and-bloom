@@ -13,6 +13,7 @@ import com.brewandbloom.backend.entity.TableDevice;
 import com.brewandbloom.backend.entity.TableSession;
 
 import com.brewandbloom.backend.enums.BillStatus;
+import com.brewandbloom.backend.enums.ReviewPublicationStatus;
 import com.brewandbloom.backend.enums.PaymentStatus;
 import com.brewandbloom.backend.enums.TableDeviceStatus;
 import com.brewandbloom.backend.enums.TableSessionStatus;
@@ -144,6 +145,10 @@ public class CustomerReviewServiceImpl
                 request.comment()
         );
 
+        boolean publicationConsent =
+                request.publicationConsent()
+                        && comment != null;
+
         var existingReview =
                 reviewRepository.findByBill_Id(
                         bill.getId()
@@ -168,7 +173,9 @@ public class CustomerReviewServiceImpl
                             && Objects.equals(
                             existing.getComment(),
                             comment
-                    );
+                    )
+                            && existing.isPublicationConsent()
+                            == publicationConsent;
 
             if (!sameReview) {
 
@@ -191,6 +198,16 @@ public class CustomerReviewServiceImpl
         );
 
         review.setComment(comment);
+
+        review.setPublicationConsent(
+                publicationConsent
+        );
+
+        review.setPublicationStatus(
+                publicationConsent
+                        ? ReviewPublicationStatus.PENDING
+                        : ReviewPublicationStatus.HIDDEN
+        );
 
         CustomerReview savedReview =
                 reviewRepository.saveAndFlush(review);
@@ -503,7 +520,11 @@ public class CustomerReviewServiceImpl
 
                 review.getComment(),
 
-                review.getCreatedAt()
+                review.getCreatedAt(),
+
+                review.isPublicationConsent(),
+
+                review.getPublicationStatus()
         );
     }
 

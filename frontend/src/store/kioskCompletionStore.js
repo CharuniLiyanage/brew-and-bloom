@@ -199,6 +199,10 @@ const useKioskCompletionStore = create((set, get) => ({
       foodRating: payload.foodRating,
       serviceRating: payload.serviceRating,
       comment: (payload.comment || "").trim(),
+
+      publicationConsent:
+        Boolean((payload.comment || "").trim()) &&
+        payload.publicationConsent === true,
     };
 
     const version = ++requestVersion;
@@ -229,7 +233,8 @@ const useKioskCompletionStore = create((set, get) => ({
         response.tableSessionId !== context.sessionId ||
         response.billId !== state.completion.billId ||
         response.foodRating !== review.foodRating ||
-        response.serviceRating !== review.serviceRating
+        response.serviceRating !== review.serviceRating ||
+        response.publicationConsent !== review.publicationConsent
       ) {
         throw new Error("Invalid review response.");
       }

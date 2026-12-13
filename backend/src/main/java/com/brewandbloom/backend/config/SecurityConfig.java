@@ -169,6 +169,19 @@ public class SecurityConfig {
                                 "/api/receipts/**"
                         ).denyAll()
 
+                        // Public customer reviews - read only
+
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/public/reviews",
+                                "/api/public/reviews/summary"
+                        ).permitAll()
+
+                        .requestMatchers(
+                                "/api/public/reviews",
+                                "/api/public/reviews/**"
+                        ).denyAll()
+
                         // Public menu - read only
 
                         .requestMatchers(

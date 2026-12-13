@@ -1,5 +1,7 @@
 package com.brewandbloom.backend.dto.response;
 
+import com.brewandbloom.backend.enums.ReviewPublicationStatus;
+
 import java.time.Instant;
 import java.util.UUID;
 
@@ -21,7 +23,11 @@ public record CustomerReviewResponse(
 
         String comment,
 
-        Instant createdAt
+        Instant createdAt,
+
+        boolean publicationConsent,
+
+        ReviewPublicationStatus publicationStatus
 
 ) {
 }

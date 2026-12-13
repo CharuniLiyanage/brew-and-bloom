@@ -33,8 +33,9 @@ import useAuthStore from "../../store/authStore";
 const navigationLinks = [
   { name: "Home", path: "/" },
   { name: "Menu", path: "/menu" },
-  { name: "Our Story", path: "/about" },
-  { name: "Contact", path: "/contact" },
+  { name: "Our Story", path: "/#our-story" },
+  { name: "Reviews", path: "/#customer-reviews" },
+  { name: "Contact", path: "/#visit-us" },
 ];
 
 const dashboardRoutes = {
@@ -152,6 +153,9 @@ export default function Navbar() {
     useState(false);
 
   const isHomePage = location.pathname === "/";
+
+  const isNavigationActive = (path) =>
+    `${location.pathname}${location.hash}` === path;
 
   const transparent =
     isHomePage && !scrolled && !mobileMenuOpen;
@@ -290,9 +294,9 @@ export default function Navbar() {
               to={item.path}
               end={item.path === "/"}
               onClick={closeMenus}
-              className={({ isActive }) =>
+              className={() =>
                 `relative py-2 text-sm font-medium transition-colors duration-300 ${
-                  isActive
+                  isNavigationActive(item.path)
                     ? transparent
                       ? "text-caramel"
                       : "text-coffee"
@@ -302,11 +306,11 @@ export default function Navbar() {
                 }`
               }
             >
-              {({ isActive }) => (
+              {() => (
                 <>
                   {item.name}
 
-                  {isActive && (
+                  {isNavigationActive(item.path) && (
                     <motion.span
                       layoutId="navbar-active-indicator"
                       transition={{
@@ -605,9 +609,9 @@ export default function Navbar() {
                     to={item.path}
                     end={item.path === "/"}
                     onClick={closeMenus}
-                    className={({ isActive }) =>
+                    className={() =>
                       `flex items-center justify-between rounded-xl px-4 py-3.5 text-sm font-medium transition-colors ${
-                        isActive
+                        isNavigationActive(item.path)
                           ? "bg-cream text-coffee"
                           : "text-espresso hover:bg-cream"
                       }`

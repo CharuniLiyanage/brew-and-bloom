@@ -82,6 +82,10 @@ export const kioskCompletionService = {
         foodRating,
         serviceRating,
         comment: normalizedComment || null,
+
+        publicationConsent:
+          Boolean(normalizedComment) &&
+          payload.publicationConsent === true,
       },
       deviceConfig(credential, config)
     );
