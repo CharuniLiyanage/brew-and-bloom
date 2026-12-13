@@ -1,3 +1,8 @@
+import useKioskPaymentCompletion from "../hooks/useKioskPaymentCompletion";
+import useKioskOrderSession from "../hooks/useKioskOrderSession";
+import useKioskOrderStore from "../store/kioskOrderStore";
+import OrderSuccessModal from "../components/kiosk/OrderSuccessModal";
+
 import {
   Navigate,
   Outlet,
@@ -22,6 +27,17 @@ import useKioskCartStore from "../store/kioskCartStore";
 import { Link } from "react-router-dom";
 
 export default function KioskExperienceLayout() {
+  useKioskOrderSession();
+  useKioskPaymentCompletion();
+
+  const lastOrder = useKioskOrderStore(
+    (state) => state.lastOrder
+  );
+
+  const dismissSuccess = useKioskOrderStore(
+    (state) => state.dismissSuccess
+  );
+
   const location = useLocation();
 
   const {
@@ -179,7 +195,7 @@ export default function KioskExperienceLayout() {
     !isConnected ||
     !device ||
     !session ||
-    !isActiveSession
+    (!isActiveSession && !(session.status === "BILL_REQUESTED" && session.open && device.tableActive && device.operationalStatus === "OPERATIONAL" && session.deviceId === device.id && session.tableId === device.tableId))
   ) {
     return (
       <Navigate
@@ -190,14 +206,21 @@ export default function KioskExperienceLayout() {
     );
   }
 
-  return (
+  if (
+    session.status === "BILL_REQUESTED" &&
+    !["/kiosk/orders", "/kiosk/bill"].includes(location.pathname)
+  ) {
+    return <Navigate to="/kiosk/bill" replace />;
+  }
+
+return (
     <div className="w-full min-w-0 max-w-full min-h-screen bg-[#F5EFE6] text-[#2D1B14]">
 
       <KioskHeader />
 
       {/* Cart synchronization warning */}
 
-      {cartNeedsRefresh && (
+      {session.status === "ACTIVE" && cartNeedsRefresh && (
         <div className="border-b border-amber-200 bg-amber-50 px-4 py-3">
 
           <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-3">
@@ -246,6 +269,11 @@ export default function KioskExperienceLayout() {
       </main>
 
       <KioskNavigation />
+
+      <OrderSuccessModal
+        order={lastOrder}
+        onClose={dismissSuccess}
+      />
 
     </div>
   );

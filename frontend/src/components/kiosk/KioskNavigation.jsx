@@ -32,8 +32,9 @@ const navigationItems = [
   },
   {
     label: "Orders",
+    path: "/kiosk/orders",
     icon: ClipboardList,
-    available: false,
+    available: true,
   },
   {
     label: "Waiter",

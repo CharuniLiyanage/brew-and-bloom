@@ -79,4 +79,22 @@ public interface TableSessionRepository
             @Param("statuses")
             Collection<TableSessionStatus> statuses
     );
+
+    @Query("""
+            SELECT s.table.id
+            FROM TableSession s
+            WHERE s.id = :sessionId
+            """)
+    List<UUID> findTableIdsBySessionId(
+            @Param("sessionId") UUID sessionId
+    );
+
+    @Query("""
+            SELECT s.device.id
+            FROM TableSession s
+            WHERE s.id = :sessionId
+            """)
+    List<UUID> findDeviceIdsBySessionId(
+            @Param("sessionId") UUID sessionId
+    );
 }

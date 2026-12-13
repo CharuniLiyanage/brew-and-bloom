@@ -66,7 +66,7 @@ export default function KioskSessionProtectedRoute() {
   const validSession = Boolean(
     session?.id &&
     session.open &&
-    session.status === "ACTIVE" &&
+    ["ACTIVE", "BILL_REQUESTED"].includes(session.status) &&
     session.deviceId === device?.id &&
     session.tableId === device?.tableId
   );

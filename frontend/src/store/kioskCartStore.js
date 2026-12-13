@@ -194,6 +194,28 @@ const useKioskCartStore = create((set, get) => {
       };
     }
 
+    try {
+      const pendingOrder = sessionStorage.getItem(
+        `brew-bloom-pending-order:${context.sessionId}`
+      );
+
+      if (pendingOrder) {
+        const message =
+          "Please confirm your pending order from My Table Orders first.";
+
+        set({ error: message });
+
+        return { success: false, message };
+      }
+    } catch {
+      const message =
+        "Order safety storage is unavailable. Please reload this page.";
+
+      set({ error: message });
+
+      return { success: false, message };
+    }
+
     if (get().needsRefresh) {
       return {
         success: false,

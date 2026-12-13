@@ -1,9 +1,9 @@
 export const ROLE_ROUTES = Object.freeze({
   CUSTOMER: "/",
   ADMIN: "/admin",
-  CASHIER: "/staff/cashier",
-  BARISTA: "/staff/barista",
-  WAITER: "/staff/waiter",
+  CASHIER: "/staff",
+  BARISTA: "/staff",
+  WAITER: "/staff",
 });
 
 const CUSTOMER_RETURN_PATHS = new Set([

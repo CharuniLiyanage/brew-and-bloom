@@ -18,6 +18,10 @@ import com.brewandbloom.backend.repository.CafeTableRepository;
 import com.brewandbloom.backend.repository.TableDeviceRepository;
 import com.brewandbloom.backend.repository.TableSessionRepository;
 import com.brewandbloom.backend.repository.CartRepository;
+import com.brewandbloom.backend.repository.OrderRepository;
+import com.brewandbloom.backend.repository.BillRepository;
+import com.brewandbloom.backend.enums.OrderStatus;
+import com.brewandbloom.backend.enums.BillStatus;
 
 import com.brewandbloom.backend.security.DevicePrincipal;
 import com.brewandbloom.backend.service.TableSessionService;
@@ -52,6 +56,10 @@ public class TableSessionServiceImpl
     private final TableSessionRepository sessionRepository;
 
     private final CartRepository cartRepository;
+
+    private final OrderRepository orderRepository;
+
+    private final BillRepository billRepository;
 
     private final CartServiceImpl cartOperations;
 
@@ -173,7 +181,7 @@ public class TableSessionServiceImpl
         lockDevice(principal);
 
         TableSession session = sessionRepository
-                .findById(sessionId)
+                .findByIdForUpdate(sessionId)
                 .orElseThrow(() ->
                         new ResourceNotFoundException(
                                 "Session not found"
@@ -204,13 +212,32 @@ public class TableSessionServiceImpl
             );
         }
 
-        /*
-         * All session mutations must acquire
-         * the table lock first.
-         *
-         * Day 07 must also prevent cancellation
-         * when orders or outstanding bills exist.
-         */
+        // Prevent cancellation after orders have been placed.
+
+        if (orderRepository
+                .existsByTableSession_IdAndStatusNot(
+                        session.getId(),
+                        OrderStatus.CANCELLED
+                )) {
+
+            throw new BusinessRuleException(
+                    "This session has existing orders "
+                            + "and cannot be cancelled"
+            );
+        }
+
+        // Prevent cancellation when an unpaid bill exists.
+
+        if (billRepository
+                .existsByTableSession_IdAndStatus(
+                        session.getId(),
+                        BillStatus.UNPAID
+                )) {
+
+            throw new BusinessRuleException(
+                    "This session has an unpaid bill"
+            );
+        }
 
         cartRepository
                 .findBySessionIdForUpdate(session.getId())
