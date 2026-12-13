@@ -183,6 +183,17 @@ public class SecurityConfig {
                                 "/api/admin/**"
                         ).hasRole("ADMIN")
 
+                        // Common staff endpoints
+
+                        .requestMatchers(
+                                "/api/staff/**"
+                        ).hasAnyRole(
+                                "ADMIN",
+                                "CASHIER",
+                                "BARISTA",
+                                "WAITER"
+                        )
+
                         // Staff endpoints
 
                         .requestMatchers(
