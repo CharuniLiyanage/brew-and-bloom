@@ -1,13 +1,12 @@
 import { Navigate, Outlet } from "react-router-dom";
 
 import {
-  Coffee,
-  Loader2,
   WifiOff,
   RefreshCw,
 } from "lucide-react";
 
 import useDeviceStore from "../../store/deviceStore";
+import CoffeeLoader from "../../components/common/CoffeeLoader";
 
 export default function DeviceProtectedRoute() {
   const {
@@ -19,39 +18,14 @@ export default function DeviceProtectedRoute() {
     initialize,
   } = useDeviceStore();
 
-  // Wait until device verification is complete.
-
   if (!initialized || isLoading) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-5 bg-[#F5EFE6] p-6 text-center">
-
-        <div className="flex h-24 w-24 items-center justify-center rounded-full bg-[#E7D8C8]">
-
-          <Coffee
-            size={45}
-            className="text-[#6F4E37]"
-          />
-
-        </div>
-
-        <Loader2
-          size={28}
-          className="animate-spin text-[#C68E58]"
-        />
-
-        <h2 className="text-xl font-semibold text-[#2D1B14]">
-          Connecting to Brew & Bloom
-        </h2>
-
-        <p className="text-sm text-[#6F4E37]">
-          Verifying your table device...
-        </p>
-
-      </div>
+      <CoffeeLoader
+        fullScreen
+        message="Connecting to your table..."
+      />
     );
   }
-
-  // Unregistered devices must complete pairing.
 
   if (!credential) {
     return (
@@ -62,28 +36,31 @@ export default function DeviceProtectedRoute() {
     );
   }
 
-  // Handle device connection failures.
-
   if (!device || connectionError) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#F5EFE6] p-6">
+      <main className="flex min-h-[100dvh] items-center justify-center bg-cream p-6">
+        <div className="w-full max-w-md rounded-[2rem] border border-border bg-soft-white p-8 text-center shadow-premium">
 
-        <div className="w-full max-w-md rounded-3xl bg-[#FFFCF8] p-8 text-center shadow-xl">
-
-          <div className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-[#E7D8C8]">
-
+          <div className="mx-auto mb-6 flex h-24 w-24 items-center justify-center rounded-full bg-cream">
             <WifiOff
-              size={36}
-              className="text-[#6F4E37]"
+              size={40}
+              strokeWidth={1.5}
+              className="text-coffee"
             />
-
           </div>
 
-          <h2 className="text-xl font-semibold text-[#2D1B14]">
+          <p className="section-eyebrow">
+            Brew &amp; Bloom
+          </p>
+
+          <h2 className="mt-3 text-2xl font-semibold text-espresso">
             Connection Interrupted
           </h2>
 
-          <p className="mt-4 text-sm leading-relaxed text-[#6F4E37]">
+          <p
+            role="alert"
+            className="mt-4 break-words text-sm leading-relaxed text-muted"
+          >
             {connectionError ||
               "Unable to verify your table device."}
           </p>
@@ -92,27 +69,22 @@ export default function DeviceProtectedRoute() {
             type="button"
             onClick={() => initialize()}
             disabled={isLoading}
-            className="mt-7 flex min-h-12 w-full items-center justify-center gap-3 rounded-xl bg-[#6F4E37] px-5 py-3 font-medium text-white transition hover:bg-[#4B3023] disabled:opacity-50"
+            className="btn-primary mt-7 min-h-12 w-full"
           >
-
             <RefreshCw size={19} />
 
             Reconnect Device
-
           </button>
 
-          <p className="mt-5 text-xs text-[#A67B5B]">
+          <p className="mt-5 text-xs leading-relaxed text-muted">
             Please contact a member of staff if the
             connection problem continues.
           </p>
 
         </div>
-
-      </div>
+      </main>
     );
   }
-
-  // Registered devices can access the welcome page.
 
   return <Outlet />;
 }
