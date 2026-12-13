@@ -25,6 +25,9 @@ export default function CustomerRatingForm({
 
   const [comment, setComment] = useState("");
 
+  const [publicationConsent, setPublicationConsent] =
+    useState(false);
+
   const disabled =
     isSubmitting || Boolean(pendingReview);
 
@@ -44,6 +47,8 @@ export default function CustomerRatingForm({
       foodRating,
       serviceRating,
       comment,
+      publicationConsent:
+        Boolean(comment.trim()) && publicationConsent,
     });
   }
 
@@ -96,7 +101,13 @@ export default function CustomerRatingForm({
           id="customer-feedback"
           value={comment}
           onChange={(event) =>
-            setComment(event.target.value)
+            {
+              setComment(event.target.value);
+
+              if (!event.target.value.trim()) {
+                setPublicationConsent(false);
+              }
+            }
           }
           disabled={disabled}
           maxLength={500}
@@ -107,6 +118,31 @@ export default function CustomerRatingForm({
 
         <p className="mt-1 text-right text-xs text-[#A67B5B]">
           {comment.length}/500
+        </p>
+      </div>
+
+      <div className="rounded-2xl border border-[#6F4E37]/10 bg-[#F5EFE6]/60 p-4 sm:p-5">
+        <label className="flex cursor-pointer items-start gap-3">
+          <input
+            type="checkbox"
+            checked={publicationConsent}
+            disabled={disabled || !comment.trim()}
+            onChange={(event) =>
+              setPublicationConsent(event.target.checked)
+            }
+            className="mt-1 h-5 w-5 shrink-0 accent-[#6F4E37]"
+          />
+
+          <span className="text-sm leading-relaxed text-[#2D1B14]">
+            Allow Brew & Bloom to publish my review
+            anonymously on its website.
+          </span>
+        </label>
+
+        <p className="ml-8 mt-2 text-xs leading-relaxed text-[#6F4E37]">
+          This is optional. Your ratings will still help us
+          improve. Please do not include personal information
+          in your feedback.
         </p>
       </div>
 

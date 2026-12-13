@@ -167,11 +167,11 @@ export default function VisitUsSection() {
             <div className="mt-10 flex flex-wrap items-center gap-4">
 
               <Link
-                to="/contact"
+                to="/#customer-reviews"
                 className="btn-primary group"
               >
 
-                Contact Us
+                Read Guest Reviews
 
                 <ArrowRight
                   size={18}

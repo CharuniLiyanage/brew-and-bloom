@@ -16,6 +16,9 @@ import {
   Search,
   AlertCircle,
   Loader2,
+  Globe,
+  EyeOff,
+  ShieldCheck,
 } from "lucide-react";
 
 import AdminPageHeader from "../../components/admin/AdminPageHeader";
@@ -175,7 +178,37 @@ function RatingDistribution({ reviews, field, title }) {
   );
 }
 
-function ReviewCard({ review }) {
+function ReviewCard({
+  review,
+  onModerate,
+  moderating,
+  actionsDisabled,
+}) {
+  const hasConsent =
+    review.publicationConsent === true &&
+    Boolean(review.comment?.trim());
+
+  const published =
+    hasConsent &&
+    review.publicationStatus === "PUBLISHED";
+
+  const pending =
+    hasConsent &&
+    review.publicationStatus === "PENDING";
+
+  const statusLabel = !hasConsent
+    ? "Private"
+    : published
+    ? "Published"
+    : pending
+    ? "Pending Approval"
+    : "Hidden";
+
+  const statusClass = published
+    ? "bg-[#9CAF88]/25 text-[#527A46]"
+    : pending
+    ? "bg-amber-50 text-amber-800"
+    : "bg-[#F5EFE6] text-[#6F4E37]";
   return (
     <article className="min-w-0 rounded-2xl border border-[#6F4E37]/10 bg-[#FFFCF8] p-5 shadow-sm">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -229,6 +262,65 @@ function ReviewCard({ review }) {
             "No additional feedback provided."}
         </p>
       </div>
+
+      <div className="mt-4 space-y-3 border-t border-[#6F4E37]/10 pt-4">
+
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="flex items-center gap-2 text-xs font-medium text-[#6F4E37]">
+            <ShieldCheck size={16} />
+            Website Publication
+          </span>
+
+          <span className={`rounded-full px-3 py-1 text-xs font-medium ${statusClass}`}>
+            {statusLabel}
+          </span>
+        </div>
+
+        <p className="text-xs leading-relaxed text-[#6F4E37]">
+          {hasConsent
+            ? "Customer has consented to anonymous publication."
+            : "This feedback is private and cannot be published."}
+        </p>
+
+        {hasConsent && (
+          <div className="flex flex-wrap justify-end gap-2">
+
+            {!published && (
+              <button
+                type="button"
+                disabled={actionsDisabled}
+                onClick={() =>
+                  onModerate(review, "PUBLISHED")
+                }
+                className="flex min-h-10 items-center gap-2 rounded-xl bg-[#6F4E37] px-4 py-2 text-xs font-medium text-white transition hover:bg-[#4B3023] disabled:opacity-50"
+              >
+                {moderating ? (
+                  <Loader2 size={15} className="animate-spin" />
+                ) : (
+                  <Globe size={15} />
+                )}
+
+                Publish Review
+              </button>
+            )}
+
+            {(published || pending) && (
+              <button
+                type="button"
+                disabled={actionsDisabled}
+                onClick={() =>
+                  onModerate(review, "HIDDEN")
+                }
+                className="flex min-h-10 items-center gap-2 rounded-xl border border-[#6F4E37]/20 px-4 py-2 text-xs font-medium text-[#6F4E37] transition hover:bg-[#F5EFE6] disabled:opacity-50"
+              >
+                <EyeOff size={15} />
+                Hide Review
+              </button>
+            )}
+
+          </div>
+        )}
+      </div>
     </article>
   );
 }
@@ -251,6 +343,17 @@ export default function AdminReviewsPage() {
   const [page, setPage] = useState(1);
 
   const requestRef = useRef(null);
+
+  const moderationLock = useRef(false);
+
+  const [moderatingId, setModeratingId] =
+    useState(null);
+
+  const [publicationFilter, setPublicationFilter] =
+    useState("ALL");
+
+  const [moderationMessage, setModerationMessage] =
+    useState("");
 
   const pageSize = 12;
 
@@ -328,6 +431,75 @@ export default function AdminReviewsPage() {
     };
   }, [loadReviews]);
 
+  async function handleModerate(review, status) {
+    if (
+      moderationLock.current ||
+      loading ||
+      !token ||
+      !review.publicationConsent
+    ) {
+      return;
+    }
+
+    if (
+      status === "PUBLISHED" &&
+      !window.confirm(
+        "Publish this anonymous review? Check that it contains no personal information."
+      )
+    ) {
+      return;
+    }
+
+    moderationLock.current = true;
+
+    setModeratingId(review.id);
+    setModerationMessage("");
+    setError("");
+
+    try {
+      await adminReviewService.moderateReview(
+        token,
+        review.id,
+        status
+      );
+
+      if (
+        useAuthStore.getState().accessToken !== token
+      ) {
+        return;
+      }
+
+      setReviews((previous) =>
+        previous.map((item) =>
+          item.id === review.id
+            ? { ...item, publicationStatus: status }
+            : item
+        )
+      );
+
+      setModerationMessage(
+        status === "PUBLISHED"
+          ? "Review published successfully."
+          : "Review hidden from the public website."
+      );
+
+      await loadReviews();
+
+    } catch (err) {
+      if (
+        useAuthStore.getState().accessToken === token
+      ) {
+        setError(
+          err.response?.data?.message ||
+          "Unable to update review publication. Refresh and try again."
+        );
+      }
+    } finally {
+      moderationLock.current = false;
+      setModeratingId(null);
+    }
+  }
+
   const filteredReviews = useMemo(() => {
     const query = search.trim().toLowerCase();
 
@@ -360,11 +532,21 @@ export default function AdminReviewsPage() {
           (commentFilter === "WITH" && hasComment) ||
           (commentFilter === "WITHOUT" && !hasComment);
 
+        const matchesPublication =
+          publicationFilter === "ALL" ||
+          (
+            publicationFilter === "PRIVATE"
+              ? !review.publicationConsent
+              : review.publicationConsent === true &&
+                review.publicationStatus === publicationFilter
+          );
+
         return (
           matchesSearch &&
           matchesFood &&
           matchesService &&
-          matchesComment
+          matchesComment &&
+          matchesPublication
         );
       })
       .sort((a, b) => {
@@ -391,6 +573,7 @@ export default function AdminReviewsPage() {
       });
   }, [
     reviews,
+    publicationFilter,
     search,
     foodFilter,
     serviceFilter,
@@ -401,6 +584,7 @@ export default function AdminReviewsPage() {
   useEffect(() => {
     setPage(1);
   }, [
+    publicationFilter,
     search,
     foodFilter,
     serviceFilter,
@@ -433,6 +617,7 @@ export default function AdminReviewsPage() {
     setFoodFilter("ALL");
     setServiceFilter("ALL");
     setCommentFilter("ALL");
+    setPublicationFilter("ALL");
     setSortBy("NEWEST");
     setPage(1);
   }
@@ -450,8 +635,25 @@ export default function AdminReviewsPage() {
         actionLabel={loading ? "Refreshing..." : "Refresh Reviews"}
         actionIcon={RefreshCw}
         onAction={loadReviews}
-        actionDisabled={loading}
+        actionDisabled={loading || Boolean(moderatingId)}
       />
+
+      {moderationMessage && (
+        <div
+          role="status"
+          className="flex items-center justify-between gap-3 rounded-xl bg-[#9CAF88]/20 p-4 text-sm text-[#527A46]"
+        >
+          <span>{moderationMessage}</span>
+
+          <button
+            type="button"
+            onClick={() => setModerationMessage("")}
+            className="text-xs font-medium underline"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
 
       {error && (
         <div
@@ -569,7 +771,7 @@ export default function AdminReviewsPage() {
               />
             </div>
 
-            <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
               <label className="space-y-2 text-xs font-medium">
                 <span>Food Rating</span>
 
@@ -627,6 +829,24 @@ export default function AdminReviewsPage() {
               </label>
 
               <label className="space-y-2 text-xs font-medium">
+                <span>Publication</span>
+
+                <select
+                  value={publicationFilter}
+                  onChange={(event) =>
+                    setPublicationFilter(event.target.value)
+                  }
+                  className={selectClass}
+                >
+                  <option value="ALL">All statuses</option>
+                  <option value="PENDING">Pending approval</option>
+                  <option value="PUBLISHED">Published</option>
+                  <option value="HIDDEN">Hidden</option>
+                  <option value="PRIVATE">Private</option>
+                </select>
+              </label>
+
+              <label className="space-y-2 text-xs font-medium">
                 <span>Sort By</span>
 
                 <select
@@ -670,6 +890,11 @@ export default function AdminReviewsPage() {
                 <ReviewCard
                   key={review.id}
                   review={review}
+                  onModerate={handleModerate}
+                  moderating={moderatingId === review.id}
+                  actionsDisabled={
+                    loading || Boolean(moderatingId)
+                  }
                 />
               ))}
             </div>

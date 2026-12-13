@@ -248,10 +248,10 @@ export default function StorySection() {
             {/* Action button */}
 
             <Link
-              to="/about"
+              to="/menu"
               className="btn-primary group mt-9"
             >
-              Discover Our Story
+              Explore Our Menu
 
               <ArrowRight
                 size={18}

@@ -88,14 +88,14 @@ export default function AppRoutes() {
         <Route
           path="about"
           element={
-            <PlaceholderPage title="About Us" />
+            <Navigate to="/#our-story" replace />
           }
         />
 
         <Route
           path="contact"
           element={
-            <PlaceholderPage title="Contact Us" />
+            <Navigate to="/#visit-us" replace />
           }
         />
 

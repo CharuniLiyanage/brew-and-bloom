@@ -16,7 +16,8 @@ import useAuthStore from "../../store/authStore";
 const exploreLinks = [
   { name: "Our Menu", path: "/menu" },
   { name: "Reserve a Table", path: "/reservations" },
-  { name: "Our Story", path: "/about" },
+  { name: "Our Story", path: "/#our-story" },
+  { name: "Customer Reviews", path: "/#customer-reviews" },
 ];
 
 const guestLinks = [
@@ -29,7 +30,7 @@ const customerLinks = [
 ];
 
 const commonAccountLinks = [
-  { name: "Contact Us", path: "/contact" },
+  { name: "Contact Us", path: "/#visit-us" },
 ];
 
 const dashboardRoutes = {
