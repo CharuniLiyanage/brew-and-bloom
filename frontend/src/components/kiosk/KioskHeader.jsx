@@ -28,17 +28,17 @@ export default function KioskHeader() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-white/10 bg-[#2D1B14] text-white shadow-lg">
-      <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-4 px-4 py-4 md:px-8">
+      <div className="mx-auto flex w-full min-w-0 max-w-[1600px] flex-wrap items-center justify-between gap-3 px-3 py-3 md:px-6">
 
         {/* Brand */}
 
-        <div className="flex items-center gap-3">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#C68E58]/15 text-[#C68E58]">
+        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#C68E58]/15 text-[#C68E58]">
             <Coffee size={27} />
           </div>
 
           <div>
-            <h1 className="text-xl font-semibold tracking-tight md:text-2xl">
+            <h1 className="text-base font-semibold tracking-tight sm:text-lg md:text-xl">
               Brew & Bloom
             </h1>
 
@@ -50,9 +50,9 @@ export default function KioskHeader() {
 
         {/* Table information */}
 
-        <div className="flex flex-wrap items-center gap-2 md:gap-4">
+        <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2 md:gap-4">
 
-          <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/5 px-4 py-2.5">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3 rounded-2xl border border-white/10 bg-white/5 px-3 py-2">
 
             <Armchair
               size={22}
@@ -73,7 +73,7 @@ export default function KioskHeader() {
           </div>
 
           {session && (
-            <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/5 px-4 py-2.5">
+            <div className="flex min-w-0 items-center gap-2 sm:gap-3 rounded-2xl border border-white/10 bg-white/5 px-3 py-2">
 
               <Users
                 size={22}

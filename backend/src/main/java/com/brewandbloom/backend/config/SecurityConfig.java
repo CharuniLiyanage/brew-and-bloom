@@ -111,10 +111,21 @@ public class SecurityConfig {
 
                 .authorizeHttpRequests(auth -> auth
 
+                        // CORS preflight
+
                         .requestMatchers(
                                 HttpMethod.OPTIONS,
                                 "/**"
                         ).permitAll()
+
+                        // Disable legacy customer ordering APIs
+
+                        .requestMatchers(
+                                "/api/cart",
+                                "/api/cart/**",
+                                "/api/menu/calculate-price",
+                                "/api/menu/calculate-price/**"
+                        ).denyAll()
 
                         // Public user authentication
 
@@ -146,30 +157,24 @@ public class SecurityConfig {
                                 "/actuator/health/**"
                         ).permitAll()
 
-                        // Public menu
+                        // Public menu - read only
 
                         .requestMatchers(
                                 HttpMethod.GET,
                                 "/api/menu/**"
                         ).permitAll()
 
+                        // Deny other public menu operations
+
                         .requestMatchers(
-                                HttpMethod.POST,
-                                "/api/menu/calculate-price"
-                        ).permitAll()
+                                "/api/menu/**"
+                        ).denyAll()
 
                         // Customer profile
 
                         .requestMatchers(
                                 HttpMethod.PUT,
                                 "/api/users/me"
-                        ).hasRole("CUSTOMER")
-
-                        // Customer cart - temporary
-
-                        .requestMatchers(
-                                "/api/cart",
-                                "/api/cart/**"
                         ).hasRole("CUSTOMER")
 
                         // Admin endpoints

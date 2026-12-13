@@ -101,7 +101,7 @@ export default function CraftCoffeeSection() {
             <p className="mt-6 max-w-lg text-sm leading-[1.9] text-soft-white/70 md:text-base">
               From the first espresso shot to the final
               topping, make every sip uniquely yours.
-              Create a coffee that matches your taste,
+              Visit our cafe and use your smart table to create a coffee that matches your taste,
               your mood, and your moment.
             </p>
 
@@ -162,10 +162,10 @@ export default function CraftCoffeeSection() {
             {/* Action button */}
 
             <Link
-              to="/customize"
+              to="/menu"
               className="btn-caramel group mt-10"
             >
-              Create My Coffee
+              Explore Our Menu
 
               <ArrowRight
                 size={18}

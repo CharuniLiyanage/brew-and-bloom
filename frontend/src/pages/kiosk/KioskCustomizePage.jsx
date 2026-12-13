@@ -1,8 +1,12 @@
-﻿import { Link, useNavigate } from "react-router-dom";
+import { useState, useRef } from "react";
+import KioskCartSuccessModal from "../../components/kiosk/KioskCartSuccessModal";
+import KioskErrorNotification from "../../components/kiosk/KioskErrorNotification";
+
+import { Link } from "react-router-dom";
 
 import {
   ArrowLeft,
-  ArrowRight,
+
   Coffee,
   Sparkles,
   ShoppingBag,
@@ -19,7 +23,6 @@ import QuantitySelector from "../../components/customize/QuantitySelector";
 import SpecialInstructions from "../../components/customize/SpecialInstructions";
 import CoffeePreview from "../../components/customize/CoffeePreview";
 import CoffeePriceSummary from "../../components/customize/CoffeePriceSummary";
-import CartFeedback from "../../components/customize/CartFeedback";
 
 import useCoffeeBuilder from "../../hooks/useCoffeeBuilder";
 import useCoffeePrice from "../../hooks/useCoffeePrice";
@@ -29,16 +32,16 @@ import useTableSessionStore from "../../store/tableSessionStore";
 
 function Section({ number, title, description, children }) {
   return (
-    <section className="rounded-[26px] border border-[#6F4E37]/10 bg-[#FFFCF8] p-5 shadow-sm md:p-7">
+    <section className="w-full min-w-0 rounded-2xl border border-[#6F4E37]/10 bg-[#FFFCF8] p-3 shadow-sm sm:p-5 xl:p-7">
 
-      <div className="mb-6 flex items-start gap-4">
+      <div className="mb-4 flex min-w-0 items-start gap-3">
 
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#6F4E37] text-sm font-semibold text-white">
           {number}
         </div>
 
         <div>
-          <h3 className="text-lg font-semibold text-[#2D1B14]">
+          <h3 className="break-words text-base font-semibold text-[#2D1B14] sm:text-lg">
             {title}
           </h3>
 
@@ -69,7 +72,7 @@ function ErrorPanel({ title, message, onRetry }) {
         className="mx-auto mb-4 text-red-500"
       />
 
-      <h3 className="text-lg font-semibold text-[#2D1B14]">
+      <h3 className="break-words text-base font-semibold text-[#2D1B14] sm:text-lg">
         {title}
       </h3>
 
@@ -91,7 +94,8 @@ function ErrorPanel({ title, message, onRetry }) {
 }
 
 export default function KioskCustomizePage() {
-  const navigate = useNavigate();
+  const [successOpen, setSuccessOpen] = useState(false);
+  const submitLock = useRef(false);
 
   const session = useTableSessionStore(
     (state) => state.session
@@ -135,11 +139,7 @@ export default function KioskCustomizePage() {
     (state) => state.error
   );
 
-  const cartSuccess = useKioskCartStore(
-    (state) => state.successMessage
-  );
-
-  const addItem = useKioskCartStore(
+const addItem = useKioskCartStore(
     (state) => state.addItem
   );
 
@@ -240,7 +240,7 @@ export default function KioskCustomizePage() {
 
   async function handleAddToCart() {
 
-    if (!canSubmitCart) {
+    if (!canSubmitCart || submitLock.current || successOpen) {
       return;
     }
 
@@ -261,7 +261,17 @@ export default function KioskCustomizePage() {
         specialInstructions.trim(),
     };
 
-    await addItem(payload);
+    submitLock.current = true;
+
+    try {
+      const result = await addItem(payload);
+
+      if (result.success) {
+        setSuccessOpen(true);
+      }
+    } finally {
+      submitLock.current = false;
+    }
   }
 
   function handleSelectProduct(slug) {
@@ -276,7 +286,7 @@ export default function KioskCustomizePage() {
 
   function handleToggleOption(group, optionId) {
     clearCartMessages();
-    toggleOption(group, optionId);
+    toggleOption(group.id, optionId);
   }
 
   function handleQuantityChange(value) {
@@ -290,7 +300,7 @@ export default function KioskCustomizePage() {
   }
 
   return (
-    <div className="space-y-7">
+    <div className="kiosk-builder w-full min-w-0 max-w-full space-y-4 sm:space-y-6">
 
       {/* Top navigation */}
 
@@ -298,7 +308,7 @@ export default function KioskCustomizePage() {
 
         <Link
           to="/kiosk/menu"
-          className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-[#6F4E37]/10 bg-[#FFFCF8] px-5 py-3 text-sm font-medium text-[#6F4E37] transition hover:bg-[#E7D8C8]"
+          className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-[#6F4E37]/10 bg-[#FFFCF8] px-3 py-3 text-xs font-medium sm:px-5 sm:text-sm text-[#6F4E37] transition hover:bg-[#E7D8C8]"
         >
           <ArrowLeft size={19} />
           Back to Menu
@@ -306,7 +316,7 @@ export default function KioskCustomizePage() {
 
         <Link
           to="/kiosk/cart"
-          className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-[#6F4E37] px-5 py-3 text-sm font-medium text-white transition hover:bg-[#4B3023]"
+          className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-[#6F4E37] px-3 py-3 text-xs font-medium sm:px-5 sm:text-sm text-white transition hover:bg-[#4B3023]"
         >
           <ShoppingBag size={19} />
 
@@ -326,7 +336,7 @@ export default function KioskCustomizePage() {
 
       {/* Hero section */}
 
-      <section className="relative overflow-hidden rounded-[30px] bg-gradient-to-br from-[#2D1B14] via-[#4B3023] to-[#6F4E37] px-6 py-10 text-white md:px-10 md:py-12">
+      <section className="relative overflow-hidden rounded-[30px] bg-gradient-to-br from-[#2D1B14] via-[#4B3023] to-[#6F4E37] px-5 py-5 text-white lg:px-10 lg:py-12">
 
         <Coffee
           size={230}
@@ -344,7 +354,7 @@ export default function KioskCustomizePage() {
 
           </div>
 
-          <h1 className="text-3xl font-semibold leading-tight md:text-5xl">
+          <h1 className="text-2xl font-semibold leading-tight lg:text-5xl">
 
             Make It
 
@@ -354,7 +364,7 @@ export default function KioskCustomizePage() {
 
           </h1>
 
-          <p className="mt-4 max-w-xl text-sm leading-relaxed text-white/70 md:text-base">
+          <p className="mt-4 hidden max-w-xl text-sm leading-relaxed text-white/70 lg:block lg:text-base">
 
             Choose your favourite coffee,
             personalize every detail and
@@ -366,7 +376,7 @@ export default function KioskCustomizePage() {
 
             Table {session?.tableNumber}
 
-            {" Â· "}
+            {" - "}
 
             Your personal coffee experience
 
@@ -376,37 +386,26 @@ export default function KioskCustomizePage() {
 
       </section>
 
-      {/* Cart feedback */}
 
-      <CartFeedback
-        successMessage={cartSuccess}
-        error={cartError}
-        needsRefresh={cartNeedsRefresh}
-        isRefreshing={isCartLoading}
-        onDismiss={clearCartMessages}
-        onRefresh={refreshCart}
-        onViewCart={() => {
-          navigate("/kiosk/cart");
+
+      <KioskCartSuccessModal
+        open={successOpen}
+        totalQuantity={cart.totalQuantity}
+        onClose={() => {
+          setSuccessOpen(false);
+          clearCartMessages();
         }}
       />
 
-      {cartSuccess && !cartError && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-green-200 bg-green-50 px-5 py-4">
-
-          <p className="text-sm font-medium text-green-800">
-            Your selection is ready in the table cart.
-          </p>
-
-          <Link
-            to="/kiosk/cart"
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-green-700 px-4 py-2 text-sm font-medium text-white"
-          >
-            View Your Cart
-            <ArrowRight size={17} />
-          </Link>
-
-        </div>
-      )}
+      <KioskErrorNotification
+        message={cartError || (cartNeedsRefresh
+          ? "Please refresh your cart before ordering."
+          : "")}
+        needsRefresh={cartNeedsRefresh}
+        isRetrying={isCartLoading}
+        onDismiss={cartNeedsRefresh ? undefined : clearCartMessages}
+        onRetry={cartNeedsRefresh ? refreshCart : undefined}
+      />
 
       {/* Loading products */}
 
@@ -466,11 +465,82 @@ export default function KioskCustomizePage() {
 
       ) : (
 
-        <div className="grid items-start gap-7 xl:grid-cols-[0.85fr_1.15fr]">
+        <div className="grid w-full min-w-0 grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] xl:gap-7">
+
+                    {/* Compact selected product - mobile */}
+
+          {selectedProduct && (
+            <section className="rounded-2xl border border-[#6F4E37]/10 bg-[#FFFCF8] p-4 shadow-sm xl:hidden">
+
+              <div className="flex items-center gap-4">
+
+                <div className="relative flex h-20 w-20 shrink-0 sm:h-24 sm:w-24 items-center justify-center overflow-hidden rounded-xl bg-[#F5EFE6]">
+
+                  <Coffee
+                    size={36}
+                    className="text-[#A67B5B]"
+                  />
+
+                  {selectedProduct.imageUrl && (
+                    <img
+                      key={selectedProduct.imageUrl}
+                      src={selectedProduct.imageUrl}
+                      alt={selectedProduct.name}
+                      onError={(event) => {
+                        event.currentTarget.style.display = "none";
+                      }}
+                      className="absolute inset-0 h-full w-full object-cover"
+                    />
+                  )}
+
+                </div>
+
+                <div className="min-w-0 flex-1">
+
+                  <p className="text-[10px] font-semibold uppercase tracking-widest text-[#A67B5B]">
+                    Your Selected Coffee
+                  </p>
+
+                  <h2 className="mt-1 break-words text-base font-semibold text-[#2D1B14] sm:text-lg">
+                    {selectedProduct.name}
+                  </h2>
+
+                  <p className="mt-1 text-xs text-[#6F4E37]">
+                    {selectedSize?.name || "Standard serving"}
+                    {" - "}
+                    {quantity} {quantity === 1 ? "drink" : "drinks"}
+                  </p>
+
+                  <p
+                    aria-live="polite"
+                    className="mt-2 text-base font-semibold text-[#6F4E37]"
+                  >
+                    {isCalculating
+                      ? "Calculating..."
+                      : isPriceReady && price
+                        ? `LKR ${Number(price.totalPrice).toLocaleString("en-LK", {
+                            minimumFractionDigits: 2,
+                            maximumFractionDigits: 2,
+                          })}`
+                        : "Complete your selection"}
+                  </p>
+
+                </div>
+
+              </div>
+
+              {selectedProduct.description && (
+                <p className="mt-3 text-xs leading-relaxed text-[#6F4E37]">
+                  {selectedProduct.description}
+                </p>
+              )}
+
+            </section>
+          )}
 
           {/* Left column - preview and pricing */}
 
-          <aside className="space-y-5 xl:sticky xl:top-28 xl:max-h-[calc(100dvh-15rem)] xl:overflow-y-auto xl:pr-2">
+          <aside className="hidden w-full min-w-0 space-y-5 xl:block xl:sticky xl:top-28 xl:max-h-[calc(100dvh-15rem)] xl:overflow-y-auto xl:pr-2">
 
             <CoffeePreview
               product={selectedProduct}
@@ -549,27 +619,16 @@ export default function KioskCustomizePage() {
 
           {/* Right column - customization */}
 
-          <div className="space-y-5">
+          <div className="w-full min-w-0 max-w-full space-y-4 sm:space-y-5">
 
-            <Section
-              number="01"
-              title="Choose Your Coffee"
-              description="Start with your favourite drink."
-            >
-
+            <div className="hidden xl:block">
               <CoffeeSelector
-
                 products={products}
-
                 selectedSlug={selectedSlug}
-
                 onSelect={handleSelectProduct}
-
                 disabled={controlsDisabled}
-
               />
-
-            </Section>
+            </div>
 
             {loadingDetails ? (
 
@@ -648,12 +707,7 @@ export default function KioskCustomizePage() {
                             selectedOptions[group.id] || []
                           }
 
-                          onToggle={(optionId) =>
-                            handleToggleOption(
-                              group,
-                              optionId
-                            )
-                          }
+                          onToggle={(groupId, optionId) => handleToggleOption(group, optionId)}
 
                           disabled={controlsDisabled}
 
@@ -738,11 +792,179 @@ export default function KioskCustomizePage() {
 
             ) : null}
 
-          </div>
+
+            {/* Mobile price breakdown */}
+
+            {selectedProduct && !loadingDetails && !detailsError && (
+              <details className="overflow-hidden rounded-2xl border border-[#6F4E37]/10 bg-[#FFFCF8] xl:hidden">
+
+                <summary className="cursor-pointer px-5 py-4 text-sm font-semibold text-[#6F4E37]">
+                  View Price Breakdown
+                </summary>
+
+                <CoffeePriceSummary
+                  product={selectedProduct}
+                  selectedSize={selectedSize}
+                  selectedOptions={selectedCustomizationOptions}
+                  quantity={quantity}
+                  price={price}
+                  priceError={priceError}
+                  isCalculating={isCalculating}
+                  isPriceReady={isPriceReady}
+                  isConfigurationValid={isConfigurationValid}
+                  validationErrors={validationErrors}
+                  onRetry={retryPrice}
+                  onAddToCart={handleAddToCart}
+                  isAddingToCart={isAddingItem}
+                  cartDisabled={!canSubmitCart || successOpen}
+                  addToCartLabel="Add to Table Cart"
+                />
+
+              </details>
+            )}
+
+            {/* Mobile price error and retry */}
+
+            {priceError && (
+              <div
+                role="alert"
+                className="rounded-xl border border-red-200 bg-red-50 p-4 xl:hidden"
+              >
+                <p className="text-sm text-red-700">
+                  {priceError}
+                </p>
+
+                <button
+                  type="button"
+                  onClick={retryPrice}
+                  className="mt-2 inline-flex min-h-12 items-center gap-2 font-medium text-red-700"
+                >
+                  <RefreshCw size={16} />
+                  Try Again
+                </button>
+              </div>
+            )}
+
+            {/* Explore other coffees - mobile */}
+
+            <section className="rounded-2xl border border-[#6F4E37]/10 bg-[#FFFCF8] p-4 shadow-sm xl:hidden">
+
+              <h3 className="text-base font-semibold text-[#2D1B14]">
+                Explore Other Coffees
+              </h3>
+
+              <p className="mt-1 text-xs text-[#6F4E37]">
+                Want to try something different?
+              </p>
+
+              <div className="mt-4 flex w-full min-w-0 max-w-full snap-x gap-3 overflow-x-auto overscroll-x-contain pb-3">
+
+                {products
+                  .filter((product) => product.slug !== selectedSlug)
+                  .map((product) => (
+
+                    <button
+                      key={product.id}
+                      type="button"
+                      disabled={controlsDisabled}
+                      onClick={() => {
+                        handleSelectProduct(product.slug);
+                        window.scrollTo({
+                          top: 0,
+                          behavior: "instant",
+                        });
+                      }}
+                      className="w-36 shrink-0 snap-start overflow-hidden rounded-xl border border-[#6F4E37]/10 bg-[#F5EFE6] text-left transition hover:border-[#C68E58] disabled:opacity-50"
+                    >
+
+                      <div className="relative flex h-24 items-center justify-center overflow-hidden bg-[#E7D8C8]">
+
+                        <Coffee
+                          size={30}
+                          className="text-[#A67B5B]"
+                        />
+
+                        {product.imageUrl && (
+                          <img
+                            src={product.imageUrl}
+                            alt={product.name}
+                            loading="lazy"
+                            onError={(event) => {
+                              event.currentTarget.style.display = "none";
+                            }}
+                            className="absolute inset-0 h-full w-full object-cover"
+                          />
+                        )}
+
+                      </div>
+
+                      <div className="p-3">
+
+                        <p className="text-xs font-semibold text-[#2D1B14]">
+                          {product.name}
+                        </p>
+
+                        <p className="mt-1 text-xs text-[#6F4E37]">
+                          From Rs. {Number(product.basePrice).toLocaleString("en-LK")}
+                        </p>
+
+                      </div>
+
+                    </button>
+
+                  ))}
+
+              </div>
+
+              {products.filter((product) => product.slug !== selectedSlug).length === 0 && (
+                <p className="mt-3 text-sm text-[#6F4E37]">
+                  No other coffees are currently available.
+                </p>
+              )}
+
+            </section>
+
+</div>
 
         </div>
 
       )}
+
+      {selectedProduct && (
+        <div className="fixed inset-x-0 bottom-[calc(92px+env(safe-area-inset-bottom))] z-30 border-t border-[#6F4E37]/10 bg-[#FFFCF8] px-4 py-3 shadow-xl xl:hidden">
+          <div className="mx-auto flex w-full min-w-0 max-w-3xl items-center justify-between gap-2">
+            <div className="min-w-0">
+              <p className="text-xs text-[#A67B5B]">
+                Your total
+              </p>
+              <p className="break-words text-base font-semibold text-[#2D1B14] sm:text-lg">
+                {isCalculating
+                  ? "Calculating..."
+                  : isPriceReady && price
+                    ? `LKR ${Number(price.totalPrice).toLocaleString("en-LK", {
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2,
+                      })}`
+                    : "Not ready"}
+              </p>
+            </div>
+
+            <button
+              type="button"
+              disabled={!canSubmitCart || successOpen}
+              onClick={handleAddToCart}
+              className="flex min-h-14 items-center justify-center gap-2 rounded-xl bg-[#6F4E37] px-4 py-3 text-sm font-semibold text-white transition active:scale-[0.98] disabled:opacity-40"
+            >
+              {isAddingItem
+                ? <Loader2 size={20} className="animate-spin" />
+                : <ShoppingBag size={20} />}
+              {isAddingItem ? "Adding..." : "Add to Cart"}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {selectedProduct && <div className="h-24 xl:hidden" />}
 
       {/* Bottom message */}
 

@@ -14,7 +14,6 @@ import {
   ArrowUpRight,
   CalendarDays,
   ChevronDown,
-  ReceiptText,
   LogOut,
   LayoutDashboard,
   LogIn,
@@ -28,14 +27,12 @@ import {
 } from "framer-motion";
 
 import Logo from "../common/Logo";
-import CartButton from "./CartButton";
 
 import useAuthStore from "../../store/authStore";
 
 const navigationLinks = [
   { name: "Home", path: "/" },
   { name: "Menu", path: "/menu" },
-  { name: "Craft Coffee", path: "/customize" },
   { name: "Our Story", path: "/about" },
   { name: "Contact", path: "/contact" },
 ];
@@ -332,12 +329,7 @@ export default function Navbar() {
 
           {/* Shopping Cart with Dynamic Counter */}
 
-          <CartButton
-            isLoggedIn={isLoggedIn}
-            isCustomer={isCustomer}
-            className={iconClass}
-            onClick={closeMenus}
-          />
+
 
           {/* ========================================
               DESKTOP ACCOUNT
@@ -483,18 +475,7 @@ export default function Navbar() {
                               My Profile
                             </Link>
 
-                            <Link
-                              to="/orders"
-                              onClick={closeMenus}
-                              className={dropdownLinkClass}
-                            >
-                              <ReceiptText
-                                size={18}
-                                className="text-coffee"
-                              />
 
-                              My Orders
-                            </Link>
                           </>
                         )}
 
@@ -690,15 +671,7 @@ export default function Navbar() {
                           My Profile
                         </Link>
 
-                        <Link
-                          to="/orders"
-                          onClick={closeMenus}
-                          className="btn-secondary w-full"
-                        >
-                          <ReceiptText size={18} />
 
-                          My Orders
-                        </Link>
                       </>
                     )}
 

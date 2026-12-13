@@ -191,7 +191,7 @@ export default function KioskExperienceLayout() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F5EFE6] text-[#2D1B14]">
+    <div className="w-full min-w-0 max-w-full min-h-screen bg-[#F5EFE6] text-[#2D1B14]">
 
       <KioskHeader />
 
@@ -239,7 +239,7 @@ export default function KioskExperienceLayout() {
 
       {/* Active kiosk page */}
 
-      <main className="mx-auto min-h-[70vh] max-w-[1600px] px-4 pb-[calc(112px+env(safe-area-inset-bottom))] pt-6 md:px-8 md:pt-8">
+      <main className="mx-auto w-full min-w-0 min-h-[70vh] max-w-[1600px] px-3 sm:px-5 pb-[calc(112px+env(safe-area-inset-bottom))] pt-4 lg:px-8 lg:pt-8">
 
         <Outlet key={session.id} />
 

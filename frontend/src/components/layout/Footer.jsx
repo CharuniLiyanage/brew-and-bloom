@@ -15,7 +15,6 @@ import useAuthStore from "../../store/authStore";
 
 const exploreLinks = [
   { name: "Our Menu", path: "/menu" },
-  { name: "Craft Your Coffee", path: "/customize" },
   { name: "Reserve a Table", path: "/reservations" },
   { name: "Our Story", path: "/about" },
 ];
@@ -27,11 +26,9 @@ const guestLinks = [
 
 const customerLinks = [
   { name: "My Profile", path: "/profile" },
-  { name: "My Orders", path: "/orders" },
 ];
 
 const commonAccountLinks = [
-  { name: "Shopping Cart", path: "/cart" },
   { name: "Contact Us", path: "/contact" },
 ];
 
@@ -235,7 +232,7 @@ export default function Footer() {
                   <br />
 
                   <span className="text-xs">
-                    Fictional café concept
+                    Fictional cafÃ© concept
                   </span>
                 </div>
               </div>
@@ -247,9 +244,9 @@ export default function Footer() {
                 />
 
                 <div className="text-sm leading-relaxed text-soft-white/65">
-                  Monday – Sunday
+                  Monday â€“ Sunday
                   <br />
-                  8:00 AM – 10:00 PM
+                  8:00 AM â€“ 10:00 PM
                 </div>
               </div>
 
@@ -265,7 +262,7 @@ export default function Footer() {
         <div className="mt-14 flex flex-col items-center justify-between gap-4 border-t border-white/10 pt-7 text-center text-xs text-soft-white/50 sm:flex-row">
 
           <p>
-            © {new Date().getFullYear()} Brew & Bloom.
+            Â© {new Date().getFullYear()} Brew & Bloom.
             All rights reserved.
           </p>
 

@@ -1,4 +1,4 @@
-import { NavLink } from "react-router-dom";
+import { NavLink, useLocation } from "react-router-dom";
 
 import {
   House,
@@ -43,6 +43,7 @@ const navigationItems = [
 ];
 
 export default function KioskNavigation() {
+  const { pathname } = useLocation();
   const totalQuantity = useKioskCartStore(
     (state) => state.cart.totalQuantity
   );
@@ -99,7 +100,7 @@ export default function KioskNavigation() {
               end={item.end}
               className={({ isActive }) =>
                 `relative flex min-h-[68px] flex-col items-center justify-center gap-1.5 rounded-2xl transition-all duration-200 md:min-h-[76px] ${
-                  isActive
+                  (isActive || (item.label === "Menu" && pathname === "/kiosk/customize"))
                     ? "bg-[#C68E58]/15 text-[#E5B98E]"
                     : "text-white/75 hover:bg-white/10 hover:text-white"
                 }`
@@ -115,7 +116,7 @@ export default function KioskNavigation() {
 
                     {item.label === "Cart" &&
                       showCartCount && (
-                        <span className="absolute -right-3 -top-2 flex min-h-5 min-w-5 items-center justify-center rounded-full bg-[#C68E58] px-1 text-[10px] font-bold text-[#2D1B14]">
+                        <span key={totalQuantity} aria-live="polite" className="kiosk-count-pop absolute -right-3 -top-2 flex min-h-5 min-w-5 items-center justify-center rounded-full bg-[#C68E58] px-1 text-[10px] font-bold text-[#2D1B14]">
                           {totalQuantity > 99
                             ? "99+"
                             : totalQuantity}
@@ -127,7 +128,7 @@ export default function KioskNavigation() {
                     {item.label}
                   </span>
 
-                  {isActive && (
+                  {(isActive || (item.label === "Menu" && pathname === "/kiosk/customize")) && (
                     <span className="absolute bottom-1 h-1 w-5 rounded-full bg-[#C68E58]" />
                   )}
                 </>

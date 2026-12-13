@@ -1,0 +1,203 @@
+.kiosk-ux {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.kiosk-ux button,
+.kiosk-ux a {
+  touch-action: manipulation;
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease,
+    box-shadow 180ms ease,
+    transform 180ms ease;
+}
+
+.kiosk-ux button:not(:disabled) {
+  min-height: 48px;
+  cursor: pointer;
+}
+
+.kiosk-ux button:not(:disabled):active {
+  transform: scale(0.98);
+}
+
+.kiosk-ux button:disabled {
+  cursor: not-allowed;
+}
+
+.kiosk-ux button:focus-visible,
+.kiosk-ux a:focus-visible {
+  outline: 3px solid #c68e58;
+  outline-offset: 3px;
+}
+
+.kiosk-ux dialog[open] {
+  animation: kiosk-dialog-enter 220ms ease-out;
+}
+
+.kiosk-ux [role="alert"] {
+  animation: kiosk-notification-enter 200ms ease-out;
+}
+
+.kiosk-count-pop {
+  animation: kiosk-count-pop 250ms ease-out;
+}
+
+@keyframes kiosk-dialog-enter {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.97);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes kiosk-notification-enter {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes kiosk-count-pop {
+  0% {
+    scale: 0.8;
+  }
+
+  60% {
+    scale: 1.18;
+  }
+
+  100% {
+    scale: 1;
+  }
+}
+
+@media (pointer: coarse) {
+  .kiosk-ux input,
+  .kiosk-ux select,
+  .kiosk-ux textarea {
+    font-size: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kiosk-ux *,
+  .kiosk-ux *::before,
+  .kiosk-ux *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ========================================
+   KIOSK RESPONSIVE FOUNDATION
+======================================== */
+
+.kiosk-ux,
+.kiosk-ux main,
+.kiosk-builder {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.kiosk-ux main {
+  max-width: 1600px;
+}
+
+.kiosk-builder :where(section, aside, details) {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.kiosk-builder :where(.grid, .flex) > * {
+  min-width: 0;
+}
+
+.kiosk-builder :where(h1, h2, h3, h4, p, span) {
+  overflow-wrap: anywhere;
+}
+
+.kiosk-builder img {
+  max-width: 100%;
+}
+
+.kiosk-builder textarea {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.kiosk-ux dialog {
+  max-width: calc(100vw - 24px);
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+}
+
+.kiosk-ux nav[aria-label="Smart table navigation"] {
+  width: 100%;
+  max-width: 100%;
+}
+
+.kiosk-ux nav[aria-label="Smart table navigation"] a,
+.kiosk-ux nav[aria-label="Smart table navigation"] button {
+  min-width: 0;
+}
+
+@media (max-width: 639px) {
+  .kiosk-builder {
+    font-size: 14px;
+  }
+
+  .kiosk-builder .kiosk-size-selector,
+  .kiosk-builder .kiosk-option-group {
+    padding: 10px;
+  }
+
+  .kiosk-builder .kiosk-option-row {
+    grid-template-columns:
+      auto minmax(0, 1fr) auto;
+  }
+
+  .kiosk-builder .kiosk-option-row > span {
+    max-width: 76px;
+  }
+
+  .kiosk-builder textarea {
+    font-size: 16px;
+  }
+}
+
+@media (max-width: 374px) {
+  .kiosk-builder .kiosk-size-selector > .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .kiosk-builder .kiosk-option-row {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .kiosk-builder .kiosk-option-row > span {
+    grid-column: 2;
+    max-width: 100%;
+    text-align: left;
+  }
+
+  .kiosk-builder .fixed button {
+    padding-inline: 10px;
+    font-size: 12px;
+  }
+
+  .kiosk-ux nav[aria-label="Smart table navigation"] span {
+    overflow-wrap: anywhere;
+  }
+}

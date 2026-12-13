@@ -1,4 +1,7 @@
-import { useMemo, useState } from "react";
+import KioskCartSuccessModal from "../../components/kiosk/KioskCartSuccessModal";
+import KioskErrorNotification from "../../components/kiosk/KioskErrorNotification";
+import KioskScrollToTop from "../../components/kiosk/KioskScrollToTop";
+import { useMemo, useState, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
 import {
@@ -11,8 +14,7 @@ import {
   AlertCircle,
   Loader2,
   ArrowRight,
-  CheckCircle2,
-  X,
+
 } from "lucide-react";
 
 import useMenu from "../../hooks/useMenu";
@@ -62,6 +64,13 @@ function ProductImage({ product }) {
 export default function KioskMenuPage() {
   const navigate = useNavigate();
 
+  const [successOpen, setSuccessOpen] = useState(false);
+  const orderLock = useRef(false);
+
+  const refreshCart = useKioskCartStore(
+    (state) => state.refreshCart
+  );
+
   const [category, setCategory] = useState("");
   const [search, setSearch] = useState("");
   const [featuredOnly, setFeaturedOnly] = useState(false);
@@ -106,11 +115,7 @@ export default function KioskMenuPage() {
     (state) => state.error
   );
 
-  const successMessage = useKioskCartStore(
-    (state) => state.successMessage
-  );
-
-  const addItem = useKioskCartStore(
+const addItem = useKioskCartStore(
     (state) => state.addItem
   );
 
@@ -191,9 +196,9 @@ export default function KioskMenuPage() {
   }
 
   async function handleOrder(product) {
+    if (orderLock.current || successOpen) return;
     if (
-      !product.available ||
-      busy ||
+      !product.available || orderLock.current || successOpen || busy ||
       needsRefresh ||
       !hasLoaded
     ) {
@@ -210,6 +215,7 @@ export default function KioskMenuPage() {
     const originalSessionId =
       useTableSessionStore.getState().session?.id;
 
+    orderLock.current = true;
     setProcessingId(product.id);
 
     try {
@@ -229,7 +235,12 @@ export default function KioskMenuPage() {
         return;
       }
 
-      if (!details.available) {
+      if (
+        !details.product ||
+        details.product.id !== product.id ||
+        !details.product.active ||
+        !details.product.available
+      ) {
         setLocalError(
           "This item is currently unavailable."
         );
@@ -264,6 +275,10 @@ export default function KioskMenuPage() {
         specialInstructions: "",
       });
 
+      if (result.success) {
+        setSuccessOpen(true);
+      }
+
       if (
         !result.success &&
         !result.cancelled &&
@@ -277,6 +292,7 @@ export default function KioskMenuPage() {
           "Unable to add this item. Please try again."
       );
     } finally {
+      orderLock.current = false;
       setProcessingId(null);
     }
   }
@@ -357,60 +373,26 @@ export default function KioskMenuPage() {
         </div>
       </section>
 
-      {/* Cart feedback */}
+      <KioskScrollToTop />
 
-      {(feedbackError || successMessage) && (
-        <div
-          role={feedbackError ? "alert" : "status"}
-          className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-4 ${
-            feedbackError
-              ? "border-red-200 bg-red-50 text-red-800"
-              : "border-green-200 bg-green-50 text-green-800"
-          }`}
-        >
-          <div className="flex items-center gap-3">
+      <KioskCartSuccessModal
+        open={successOpen}
+        totalQuantity={cart.totalQuantity}
+        onClose={() => {
+          setSuccessOpen(false);
+          dismissFeedback();
+        }}
+      />
 
-            {feedbackError ? (
-              <AlertCircle
-                size={23}
-                className="shrink-0"
-              />
-            ) : (
-              <CheckCircle2
-                size={23}
-                className="shrink-0"
-              />
-            )}
-
-            <p className="text-sm font-medium">
-              {feedbackError || successMessage}
-            </p>
-
-          </div>
-
-          <div className="flex items-center gap-3">
-
-            {!feedbackError && (
-              <Link
-                to="/kiosk/cart"
-                className="text-sm font-semibold underline"
-              >
-                View Cart
-              </Link>
-            )}
-
-            <button
-              type="button"
-              onClick={dismissFeedback}
-              aria-label="Dismiss message"
-              className="flex h-10 w-10 items-center justify-center rounded-xl hover:bg-black/5"
-            >
-              <X size={20} />
-            </button>
-
-          </div>
-        </div>
-      )}
+      <KioskErrorNotification
+        message={feedbackError || (needsRefresh
+          ? "Please refresh your cart before ordering."
+          : "")}
+        needsRefresh={needsRefresh}
+        isRetrying={cartLoading}
+        onDismiss={needsRefresh ? undefined : dismissFeedback}
+        onRetry={needsRefresh ? refreshCart : undefined}
+      />
 
       {/* Search and filters */}
 
@@ -693,7 +675,7 @@ export default function KioskMenuPage() {
                         onClick={() =>
                           handleOrder(product)
                         }
-                        className={`mt-5 flex min-h-13 w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-45 ${
+                        className={`mt-5 flex min-h-14 w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-45 ${
                           customizable
                             ? "bg-[#C68E58] text-[#2D1B14] hover:bg-[#E5B98E]"
                             : "bg-[#6F4E37] text-white hover:bg-[#4B3023]"
@@ -715,7 +697,11 @@ export default function KioskMenuPage() {
                           : processing
                             ? "Please wait..."
                             : customizable
-                              ? "Customize Coffee"
+                              ? isCustomizable(product)
+                                ? "Customize Coffee"
+                                : product.hasSizes
+                                  ? "Select Size"
+                                  : "Add to Cart"
                               : "Add to Cart"}
                       </button>
 

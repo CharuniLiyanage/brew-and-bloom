@@ -1,3 +1,5 @@
+import KioskErrorNotification from "../../components/kiosk/KioskErrorNotification";
+import KioskScrollToTop from "../../components/kiosk/KioskScrollToTop";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
@@ -234,7 +236,7 @@ function KioskCartItem({
                 item.quantity - 1
               )
             }
-            className="flex h-11 w-11 items-center justify-center rounded-xl border border-[#6F4E37]/15 text-[#6F4E37] transition hover:bg-[#F5EFE6] disabled:cursor-not-allowed disabled:opacity-40"
+            className="flex h-12 w-12 items-center justify-center rounded-xl border border-[#6F4E37]/15 text-[#6F4E37] transition hover:bg-[#F5EFE6] disabled:cursor-not-allowed disabled:opacity-40"
           >
             <Minus size={19} />
           </button>
@@ -266,7 +268,7 @@ function KioskCartItem({
                 item.quantity + 1
               )
             }
-            className="flex h-11 w-11 items-center justify-center rounded-xl border border-[#6F4E37]/15 text-[#6F4E37] transition hover:bg-[#F5EFE6] disabled:cursor-not-allowed disabled:opacity-40"
+            className="flex h-12 w-12 items-center justify-center rounded-xl border border-[#6F4E37]/15 text-[#6F4E37] transition hover:bg-[#F5EFE6] disabled:cursor-not-allowed disabled:opacity-40"
           >
             <Plus size={19} />
           </button>
@@ -279,7 +281,7 @@ function KioskCartItem({
             type="button"
             disabled={disabled}
             onClick={() => onEdit(item)}
-            className="flex min-h-11 items-center gap-2 rounded-xl bg-[#F5EFE6] px-4 py-2 text-sm font-medium text-[#6F4E37] hover:bg-[#E7D8C8] disabled:opacity-40"
+            className="flex min-h-12 items-center gap-2 rounded-xl bg-[#F5EFE6] px-4 py-2 text-sm font-medium text-[#6F4E37] hover:bg-[#E7D8C8] disabled:opacity-40"
           >
             <Pencil size={16} />
             Edit
@@ -289,7 +291,7 @@ function KioskCartItem({
             type="button"
             disabled={disabled}
             onClick={() => onRemove(item)}
-            className="flex min-h-11 items-center gap-2 rounded-xl bg-red-50 px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-100 disabled:opacity-40"
+            className="flex min-h-12 items-center gap-2 rounded-xl bg-red-50 px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-100 disabled:opacity-40"
           >
             <Trash2 size={17} />
             Remove
@@ -451,7 +453,16 @@ export default function KioskCartPage() {
     }
   }
 
-  async function handleSaveEdit(payload) {
+  async function handleSaveEdit(itemIdOrPayload, updatedPayload) {
+
+    const payload = updatedPayload ?? itemIdOrPayload;
+
+    if (updatedPayload && itemIdOrPayload !== editingItem?.id) {
+      return {
+        success: false,
+        message: "Invalid cart item.",
+      };
+    }
 
     if (!editingItem || controlsDisabled) {
 
@@ -650,50 +661,38 @@ export default function KioskCartPage() {
 
       </section>
 
-      {/* Feedback */}
+      <KioskScrollToTop />
 
-      {(error || successMessage) && (
+      {!editingItem && !confirmation && (
+        <KioskErrorNotification
+          message={error || (needsRefresh
+            ? "Please refresh your cart before making changes."
+            : "")}
+          needsRefresh={needsRefresh}
+          isRetrying={isLoading}
+          onDismiss={needsRefresh ? undefined : clearMessages}
+          onRetry={needsRefresh ? refreshCart : undefined}
+        />
+      )}
 
+      {successMessage && !error && (
         <div
-          role={error ? "alert" : "status"}
-          className={`flex items-center justify-between gap-3 rounded-2xl border p-4 ${
-            error
-              ? "border-red-200 bg-red-50 text-red-700"
-              : "border-green-200 bg-green-50 text-green-700"
-          }`}
+          role="status"
+          className="fixed left-1/2 top-24 z-50 flex w-[calc(100%-32px)] max-w-md -translate-x-1/2 items-center gap-3 rounded-2xl border border-green-200 bg-[#FFFCF8] p-4 text-green-800 shadow-xl"
         >
-
-          <div className="flex items-center gap-3">
-
-            {error ? (
-              <AlertCircle
-                size={22}
-                className="shrink-0"
-              />
-            ) : (
-              <CheckCircle2
-                size={22}
-                className="shrink-0"
-              />
-            )}
-
-            <p className="text-sm font-medium">
-              {error || successMessage}
-            </p>
-
-          </div>
-
+          <CheckCircle2 size={24} className="shrink-0" />
+          <p className="flex-1 text-sm font-medium">
+            {successMessage}
+          </p>
           <button
             type="button"
-            onClick={clearMessages}
             aria-label="Dismiss message"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl hover:bg-black/5"
+            onClick={clearMessages}
+            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl hover:bg-green-50"
           >
             <X size={20} />
           </button>
-
         </div>
-
       )}
 
       {/* Loading */}
@@ -770,7 +769,7 @@ export default function KioskCartPage() {
 
           <Link
             to="/kiosk/menu"
-            className="mt-7 inline-flex min-h-13 items-center gap-2 rounded-xl bg-[#6F4E37] px-7 py-3 font-medium text-white"
+            className="mt-7 inline-flex min-h-14 items-center gap-2 rounded-xl bg-[#6F4E37] px-7 py-3 font-medium text-white"
           >
             <Coffee size={20} />
             Explore Our Menu
@@ -780,7 +779,7 @@ export default function KioskCartPage() {
 
       ) : (
 
-        <div className="grid items-start gap-7 xl:grid-cols-[1.65fr_1fr]">
+        <div className="grid items-start gap-7 lg:grid-cols-[1.65fr_1fr]">
 
           {/* Cart items */}
 
@@ -805,7 +804,7 @@ export default function KioskCartPage() {
                 type="button"
                 disabled={controlsDisabled}
                 onClick={openClearConfirmation}
-                className="flex min-h-11 items-center gap-2 rounded-xl bg-red-50 px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-100 disabled:opacity-40"
+                className="flex min-h-12 items-center gap-2 rounded-xl bg-red-50 px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-100 disabled:opacity-40"
               >
                 <Trash2 size={17} />
                 Clear Cart
@@ -864,7 +863,7 @@ export default function KioskCartPage() {
 
           {/* Order summary */}
 
-          <aside className="space-y-5 xl:sticky xl:top-28">
+          <aside className="space-y-5 lg:sticky lg:top-28">
 
             <div className="overflow-hidden rounded-[28px] border border-[#6F4E37]/10 bg-[#FFFCF8] shadow-sm">
 

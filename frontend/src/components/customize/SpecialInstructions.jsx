@@ -6,11 +6,11 @@ export default function SpecialInstructions({
   disabled = false,
 }) {
   return (
-    <div className="rounded-2xl border border-border bg-soft-white p-5 md:p-6">
+    <div className="w-full min-w-0 rounded-2xl border border-border bg-soft-white p-3 sm:p-5">
 
       <div className="mb-4 flex items-center gap-3">
 
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-cream text-coffee">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-cream text-coffee">
           <MessageSquareText size={19} />
         </div>
 
@@ -37,7 +37,7 @@ export default function SpecialInstructions({
         maxLength={500}
         rows={3}
         placeholder="e.g. Extra hot, less foam, or no whipped cream..."
-        className="input-field resize-none disabled:opacity-50"
+        className="input-field w-full min-w-0 max-w-full resize-none disabled:opacity-50"
       />
 
       <div className="mt-2 flex justify-end text-xs text-muted">
