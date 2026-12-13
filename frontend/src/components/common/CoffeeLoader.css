@@ -1,0 +1,115 @@
+.bb-loader {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 240px;
+  width: 100%;
+  padding: 32px 20px;
+  color: #2d1b14;
+  font-family: inherit;
+}
+
+.bb-loader--fullscreen {
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: #fffcf8;
+}
+
+.bb-loader-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.bb-loader-cup {
+  width: 112px;
+  height: 112px;
+}
+
+.bb-loader-brand {
+  margin-top: 14px;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.7px;
+}
+
+.bb-loader-message {
+  margin-top: 8px;
+  color: #6f4e37;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+}
+
+.bb-loader-track {
+  width: 120px;
+  height: 4px;
+  margin-top: 24px;
+  border-radius: 999px;
+  background: #e8d9c9;
+  overflow: hidden;
+}
+
+.bb-loader-progress {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background: #c68e58;
+  animation: bb-brewing 2s ease-in-out infinite;
+}
+
+.bb-steam {
+  animation: bb-steam-rise 2s ease-in-out infinite;
+}
+
+.bb-steam-one {
+  animation-delay: 0s;
+}
+
+.bb-steam-two {
+  animation-delay: 0.4s;
+}
+
+.bb-steam-three {
+  animation-delay: 0.8s;
+}
+
+@keyframes bb-steam-rise {
+  0% {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+
+  50% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateY(-9px);
+  }
+}
+
+@keyframes bb-brewing {
+  0%,
+  100% {
+    transform: scaleX(0.25);
+  }
+
+  50% {
+    transform: scaleX(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bb-steam,
+  .bb-loader-progress {
+    animation: none;
+  }
+
+  .bb-loader-progress {
+    transform: scaleX(0.6);
+  }
+}
