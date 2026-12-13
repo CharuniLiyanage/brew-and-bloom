@@ -25,6 +25,8 @@ import org.springframework.transaction.annotation.Propagation;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.List;
 import java.util.UUID;
 
@@ -679,4 +681,125 @@ public class CartServiceImpl implements CartService {
                 .updatedAt(null)
                 .build();
     }
+
+    // ==========================================
+    // SELECTED CART ITEM VALIDATION
+    // Caller must lock the cart before using these methods.
+    // ==========================================
+
+    private List<CartItem> getSelectedOwnedItems(
+            Cart cart,
+            List<UUID> selectedItemIds
+    ) {
+
+        if (selectedItemIds == null
+                || selectedItemIds.isEmpty()
+                || selectedItemIds.size() > MAX_CART_ITEMS) {
+
+            throw new BusinessRuleException(
+                    "Select between 1 and 50 cart items"
+            );
+        }
+
+        Set<UUID> uniqueIds =
+                new HashSet<>(selectedItemIds);
+
+        if (uniqueIds.contains(null)
+                || uniqueIds.size() != selectedItemIds.size()) {
+
+            throw new BusinessRuleException(
+                    "Invalid or duplicate cart item selection"
+            );
+        }
+
+        List<CartItem> selectedItems =
+                cartItemRepository
+                        .findByCart_IdOrderByCreatedAtAsc(
+                                cart.getId()
+                        )
+                        .stream()
+                        .filter(item ->
+                                uniqueIds.contains(item.getId())
+                        )
+                        .toList();
+
+        if (selectedItems.size() != uniqueIds.size()) {
+
+            throw new BusinessRuleException(
+                    "One or more selected cart items are invalid. "
+                            + "Please refresh your cart"
+            );
+        }
+
+        return selectedItems;
+    }
+
+    // ==========================================
+    // BUILD SELECTED ITEM RESPONSES
+    // ==========================================
+
+    @Transactional(
+            readOnly = true,
+            propagation = Propagation.MANDATORY
+    )
+    public List<CartItemResponse> buildSelectedItemResponses(
+            Cart cart,
+            List<UUID> selectedItemIds
+    ) {
+
+        List<CartItem> selectedItems =
+                getSelectedOwnedItems(cart, selectedItemIds);
+
+        List<CartItemResponse> responses =
+                new ArrayList<>();
+
+        for (CartItem item : selectedItems) {
+
+            CartItemResponse response =
+                    buildItemResponse(item);
+
+            if (!response.isValid()
+                    || response.getTotalPrice() == null
+                    || response.getTotalPrice().signum() < 0) {
+
+                throw new BusinessRuleException(
+                        "One or more selected items are unavailable "
+                                + "or invalid. Please review your cart"
+                );
+            }
+
+            responses.add(response);
+        }
+
+        return responses;
+    }
+
+    // ==========================================
+    // REMOVE SUCCESSFULLY ORDERED CART ITEMS
+    // ==========================================
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void removeSelectedCartItems(
+            Cart cart,
+            List<UUID> selectedItemIds
+    ) {
+
+        List<CartItem> selectedItems =
+                getSelectedOwnedItems(cart, selectedItemIds);
+
+        for (CartItem item : selectedItems) {
+
+            cartItemCustomizationRepository
+                    .deleteByCartItem_Id(item.getId());
+        }
+
+        cartItemCustomizationRepository.flush();
+
+        cartItemRepository.deleteAll(selectedItems);
+
+        cartItemRepository.flush();
+
+        touchCart(cart);
+    }
+
 }

@@ -84,7 +84,9 @@ public class KioskOrderServiceImpl implements KioskOrderService {
 
         if (existingOrder.isPresent()) {
 
-            return orderResponseMapper.mapOrder(existingOrder.get());
+            return orderResponseMapper.mapOrder(
+                    existingOrder.get()
+            );
         }
 
         // Only active sessions can place new orders.
@@ -97,7 +99,7 @@ public class KioskOrderServiceImpl implements KioskOrderService {
             );
         }
 
-        // Lock session cart.
+        // Lock the current session cart.
 
         Cart cart = cartRepository
                 .findBySessionIdForUpdate(session.getId())
@@ -111,9 +113,9 @@ public class KioskOrderServiceImpl implements KioskOrderService {
 
         if (!cart.getId().equals(request.cartId())
                 || !Objects.equals(
-                cart.getUpdatedAt(),
-                request.cartUpdatedAt()
-        )) {
+                        cart.getUpdatedAt(),
+                        request.cartUpdatedAt()
+                )) {
 
             throw new BusinessRuleException(
                     "Your cart has changed. Please refresh "
@@ -121,31 +123,25 @@ public class KioskOrderServiceImpl implements KioskOrderService {
             );
         }
 
-        // Recalculate and validate current prices.
+        // Validate selected item ownership and prices.
 
-        CartResponse cartResponse =
-                cartOperations.buildCartResponse(cart);
+        List<CartItemResponse> selectedItems =
+                cartOperations.buildSelectedItemResponses(
+                        cart,
+                        request.selectedCartItemIds()
+                );
 
-        if (cartResponse.getItems().isEmpty()) {
+        // Calculate the selected total on the server.
 
-            throw new BusinessRuleException(
-                    "Your cart is empty"
-            );
-        }
+        BigDecimal subtotal = selectedItems.stream()
+                .map(CartItemResponse::getTotalPrice)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-        if (!cartResponse.isCheckoutAllowed()
-                || cartResponse.getInvalidItemCount() > 0) {
+        BigDecimal maxAmount =
+                new BigDecimal("99999999999999999.99");
 
-            throw new BusinessRuleException(
-                    "Your cart contains unavailable "
-                            + "or invalid items"
-            );
-        }
-
-        BigDecimal subtotal = cartResponse.getSubtotal();
-
-        if (subtotal == null
-                || subtotal.signum() < 0) {
+        if (subtotal.signum() < 0
+                || subtotal.compareTo(maxAmount) > 0) {
 
             throw new BusinessRuleException(
                     "Invalid order total"
@@ -154,9 +150,10 @@ public class KioskOrderServiceImpl implements KioskOrderService {
 
         // Customer must review changed prices.
 
-        if (subtotal.compareTo(
-                request.expectedTotal()
-        ) != 0) {
+        if (request.expectedTotal() == null
+                || subtotal.compareTo(
+                        request.expectedTotal()
+                ) != 0) {
 
             throw new BusinessRuleException(
                     "Menu prices have changed. Please refresh "
@@ -179,22 +176,25 @@ public class KioskOrderServiceImpl implements KioskOrderService {
         Order savedOrder =
                 orderRepository.saveAndFlush(order);
 
-        // Save historical item snapshots.
+        // Save only selected item snapshots.
 
-        for (CartItemResponse cartItem :
-                cartResponse.getItems()) {
+        for (CartItemResponse cartItem : selectedItems) {
 
             saveOrderItem(savedOrder, cartItem);
         }
 
-        // Flush order data before clearing the cart.
+        // Flush order data before removing cart items.
 
         orderCustomizationRepository.flush();
         orderItemRepository.flush();
 
-        // Clear cart within the same transaction.
+        // Remove ordered items only.
+        // Unselected items remain in the cart.
 
-        cartOperations.clearCartContents(cart);
+        cartOperations.removeSelectedCartItems(
+                cart,
+                request.selectedCartItemIds()
+        );
 
         return orderResponseMapper.mapOrder(savedOrder);
     }
