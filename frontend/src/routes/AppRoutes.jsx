@@ -1,3 +1,8 @@
+import KioskPaymentSuccessPage from "../pages/kiosk/KioskPaymentSuccessPage";
+import StaffOrdersPage from "../pages/staff/StaffOrdersPage";
+import StaffBillsPage from "../pages/staff/StaffBillsPage";
+
+import KioskBillPage from "../pages/kiosk/KioskBillPage";
 import KioskOrdersPage from "../pages/kiosk/KioskOrdersPage";
 import {
   Routes,
@@ -17,6 +22,7 @@ import KioskExperienceLayout from "../layouts/KioskExperienceLayout";
 // Public Pages
 
 import HomePage from "../pages/public/HomePage";
+import DigitalReceiptPage from "../pages/public/DigitalReceiptPage";
 import MenuPage from "../pages/public/MenuPage";
 import NotFoundPage from "../pages/public/NotFoundPage";
 import UnauthorizedPage from "../pages/public/UnauthorizedPage";
@@ -33,6 +39,7 @@ import ProfilePage from "../pages/customer/ProfilePage";
 // Admin Pages
 
 import AdminDashboardPage from "../pages/admin/AdminDashboardPage";
+import AdminReviewsPage from "../pages/admin/AdminReviewsPage";
 import AdminCategoriesPage from "../pages/admin/AdminCategoriesPage";
 import AdminProductsPage from "../pages/admin/AdminProductsPage";
 import AdminCustomizationPage from "../pages/admin/AdminCustomizationPage";
@@ -61,6 +68,9 @@ import KioskSessionProtectedRoute from "../pages/kiosk/KioskSessionProtectedRout
 export default function AppRoutes() {
   return (
     <Routes>
+      {/* Standalone Digital Receipt */}
+      <Route path="receipt" element={<DigitalReceiptPage />} />
+
       {/* Public Website */}
 
       <Route element={<PublicLayout />}>
@@ -146,6 +156,9 @@ export default function AppRoutes() {
         }
       >
         <Route path="admin" element={<AdminLayout />}>
+          <Route path="reviews" element={<AdminReviewsPage />} />
+          <Route path="orders" element={<StaffOrdersPage />} />
+          <Route path="bills" element={<StaffBillsPage />} />
           <Route
             index
             element={<AdminDashboardPage />}
@@ -200,6 +213,19 @@ export default function AppRoutes() {
         }
       >
         <Route path="staff" element={<StaffLayout />}>
+          <Route index element={<Navigate to="orders" replace />} />
+
+          <Route path="orders" element={<StaffOrdersPage />} />
+
+          <Route
+            element={
+              <ProtectedRoute
+                allowedRoles={["ADMIN", "CASHIER", "BARISTA", "WAITER"]}
+              />
+            }
+          >
+            <Route path="bills" element={<StaffBillsPage />} />
+          </Route>
           {/* Cashier */}
 
           <Route
@@ -212,7 +238,7 @@ export default function AppRoutes() {
             <Route
               path="cashier"
               element={
-                <PlaceholderPage title="Cashier Dashboard" />
+                <Navigate to="/staff/orders" replace />
               }
             />
           </Route>
@@ -229,7 +255,7 @@ export default function AppRoutes() {
             <Route
               path="barista"
               element={
-                <PlaceholderPage title="Barista Dashboard" />
+                <Navigate to="/staff/orders" replace />
               }
             />
           </Route>
@@ -246,7 +272,7 @@ export default function AppRoutes() {
             <Route
               path="waiter"
               element={
-                <PlaceholderPage title="Waiter Dashboard" />
+                <Navigate to="/staff/orders" replace />
               }
             />
           </Route>
@@ -267,6 +293,11 @@ export default function AppRoutes() {
           <Route
             index
             element={<KioskWelcomePage />}
+          />
+
+          <Route
+            path="payment-success"
+            element={<KioskPaymentSuccessPage />}
           />
 
           {/* Active Table Session Required */}
@@ -293,6 +324,10 @@ export default function AppRoutes() {
               <Route
                 path="orders"
                 element={<KioskOrdersPage />}
+              />
+              <Route
+                path="bill"
+                element={<KioskBillPage />}
               />
             </Route>
           </Route>

@@ -1052,7 +1052,7 @@ export default function KioskCartPage() {
                 <div className="border-t border-[#6F4E37]/10 pt-5">
 
                   <p className="text-sm text-[#A67B5B]">
-                    Estimated Total
+                    Selected Order Subtotal
                   </p>
 
                   <p className="mt-2 text-3xl font-semibold text-[#2D1B14]">
@@ -1079,7 +1079,7 @@ export default function KioskCartPage() {
 </button>
 
 <p className="text-center text-xs leading-relaxed text-[#A67B5B]">
-  Your order will be sent directly to our cafe team.
+  A 5% service charge, capped at LKR 250.00, applies to your final table bill.
 </p>
 
 <OrderConfirmationModal

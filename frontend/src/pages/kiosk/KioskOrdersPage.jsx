@@ -1,3 +1,4 @@
+import RequestBillPanel from "../../components/kiosk/RequestBillPanel";
 import { Link } from "react-router-dom";
 
 import {
@@ -152,7 +153,7 @@ export default function KioskOrdersPage() {
           <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
             <div>
               <p className="text-sm text-white/60">
-                Current order total
+                Order subtotal (excludes service charge)
               </p>
 
               <p className="mt-2 text-3xl font-semibold">
@@ -178,9 +179,7 @@ export default function KioskOrdersPage() {
             </Link>
           )}
 
-          <p className="mt-4 text-center text-xs text-white/60">
-            Bill requests will be enabled in the next stage.
-          </p>
+          <RequestBillPanel />
         </div>
       )}
     </div>

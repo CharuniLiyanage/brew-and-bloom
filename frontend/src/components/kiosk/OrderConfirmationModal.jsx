@@ -4,7 +4,13 @@ import {
   ShoppingBag,
   Loader2,
   AlertCircle,
+  Info,
 } from "lucide-react";
+
+import {
+  SERVICE_CHARGE_NOTICE,
+  formatMoney,
+} from "../../utils/serviceCharge";
 
 export default function OrderConfirmationModal({
   open,
@@ -19,6 +25,8 @@ export default function OrderConfirmationModal({
 
   useEffect(() => {
     const dialog = dialogRef.current;
+
+    if (!dialog) return;
 
     if (open && !dialog.open) {
       dialog.showModal();
@@ -35,7 +43,10 @@ export default function OrderConfirmationModal({
       ref={dialogRef}
       onCancel={(event) => {
         event.preventDefault();
-        if (!isPlacing) onClose();
+
+        if (!isPlacing) {
+          onClose();
+        }
       }}
       className="m-auto w-[calc(100%-32px)] max-w-md rounded-3xl bg-[#FFFCF8] p-6 text-[#2D1B14] shadow-2xl backdrop:bg-black/60 sm:p-8"
     >
@@ -65,14 +76,32 @@ export default function OrderConfirmationModal({
         )}
 
         <div className="flex items-center justify-between gap-3">
-          <span>Order total</span>
+          <span>Order subtotal</span>
 
           <strong className="text-xl">
-            LKR {Number(total).toLocaleString("en-LK", {
-              minimumFractionDigits: 2,
-              maximumFractionDigits: 2,
-            })}
+            {formatMoney(total)}
           </strong>
+        </div>
+
+        <p className="text-xs text-[#A67B5B]">
+          Excludes final table service charge.
+        </p>
+      </div>
+
+      <div className="mb-5 flex items-start gap-3 rounded-xl border border-[#C68E58]/20 bg-[#E7D8C8]/30 p-4">
+        <Info
+          size={20}
+          className="shrink-0 text-[#6F4E37]"
+        />
+
+        <div>
+          <p className="text-xs font-semibold text-[#6F4E37]">
+            Service Charge
+          </p>
+
+          <p className="mt-1 text-xs leading-relaxed text-[#6F4E37]">
+            {SERVICE_CHARGE_NOTICE}
+          </p>
         </div>
       </div>
 
@@ -81,7 +110,11 @@ export default function OrderConfirmationModal({
           role="alert"
           className="mb-4 flex gap-2 rounded-xl bg-red-50 p-3 text-sm text-red-800"
         >
-          <AlertCircle size={19} className="shrink-0" />
+          <AlertCircle
+            size={19}
+            className="shrink-0"
+          />
+
           {error}
         </div>
       )}
@@ -93,7 +126,10 @@ export default function OrderConfirmationModal({
         className="flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-[#6F4E37] px-4 font-semibold text-white disabled:opacity-60"
       >
         {isPlacing && (
-          <Loader2 size={20} className="animate-spin" />
+          <Loader2
+            size={20}
+            className="animate-spin"
+          />
         )}
 
         {isPlacing
@@ -109,7 +145,9 @@ export default function OrderConfirmationModal({
         onClick={onClose}
         className="mt-3 min-h-12 w-full rounded-xl text-sm font-medium text-[#6F4E37] disabled:opacity-50"
       >
-        {pendingRequest ? "Close" : "Back to Cart"}
+        {pendingRequest
+          ? "Close"
+          : "Back to Cart"}
       </button>
     </dialog>
   );

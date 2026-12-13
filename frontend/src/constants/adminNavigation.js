@@ -12,6 +12,7 @@ import {
   ChartNoAxesCombined,
   Settings,
   Activity,
+  ReceiptText,
 } from "lucide-react";
 
 export const adminNavigation = [
@@ -59,7 +60,13 @@ export const adminNavigation = [
         label: "Orders",
         path: "/admin/orders",
         icon: ClipboardList,
-        available: false,
+        available: true,
+      },
+      {
+        label: "Billing & Payments",
+        path: "/admin/bills",
+        icon: ReceiptText,
+        available: true,
       },
       {
         label: "Reservations",
@@ -101,7 +108,7 @@ export const adminNavigation = [
         label: "Reviews",
         path: "/admin/reviews",
         icon: Star,
-        available: false,
+        available: true,
       },
       {
         label: "Reports",
