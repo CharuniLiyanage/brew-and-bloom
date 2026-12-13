@@ -20,7 +20,7 @@ import java.util.UUID;
 @RequestMapping("/api/staff/bills")
 @RequiredArgsConstructor
 @PreAuthorize(
-        "hasAnyRole('ADMIN', 'CASHIER', 'WAITER')"
+        "hasAnyRole('ADMIN', 'CASHIER', 'BARISTA', 'WAITER')"
 )
 public class StaffBillController {
 

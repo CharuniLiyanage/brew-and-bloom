@@ -63,6 +63,24 @@ public class Bill {
     private BigDecimal subtotal = BigDecimal.ZERO;
 
     @Column(
+            name = "service_charge",
+            nullable = false,
+            precision = 19,
+            scale = 2,
+            updatable = false
+    )
+    private BigDecimal serviceCharge = BigDecimal.ZERO;
+
+    @Column(
+            name = "service_charge_rate",
+            nullable = false,
+            precision = 5,
+            scale = 2,
+            updatable = false
+    )
+    private BigDecimal serviceChargeRate = BigDecimal.ZERO;
+
+    @Column(
             name = "total_amount",
             nullable = false,
             precision = 19,

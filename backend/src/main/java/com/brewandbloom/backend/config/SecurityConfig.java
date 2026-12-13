@@ -157,6 +157,18 @@ public class SecurityConfig {
                                 "/actuator/health/**"
                         ).permitAll()
 
+                        // Public digital receipt - token required by service
+
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/receipts"
+                        ).permitAll()
+
+                        .requestMatchers(
+                                "/api/receipts",
+                                "/api/receipts/**"
+                        ).denyAll()
+
                         // Public menu - read only
 
                         .requestMatchers(
@@ -245,7 +257,10 @@ public class SecurityConfig {
                 new CorsConfiguration();
 
         configuration.setAllowedOrigins(
-                List.of("http://localhost:5173")
+                List.of(
+                        "http://localhost:5173",
+                        "http://10.92.29.41:5173"
+                )
         );
 
         configuration.setAllowedMethods(

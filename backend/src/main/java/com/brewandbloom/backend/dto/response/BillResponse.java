@@ -34,6 +34,10 @@ public record BillResponse(
 
         BigDecimal subtotal,
 
+        BigDecimal serviceCharge,
+
+        BigDecimal serviceChargeRate,
+
         BigDecimal totalAmount,
 
         BigDecimal paidAmount,

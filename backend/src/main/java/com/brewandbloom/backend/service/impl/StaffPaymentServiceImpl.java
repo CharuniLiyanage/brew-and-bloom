@@ -44,6 +44,8 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.brewandbloom.backend.util.ServiceChargeCalculator;
+
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 
@@ -249,6 +251,30 @@ public class StaffPaymentServiceImpl
 
             throw new BusinessRuleException(
                     "A confirmed payment already exists"
+            );
+        }
+
+        BigDecimal savedServiceCharge = validateMoney(
+                bill.getServiceCharge(),
+                "Service charge"
+        );
+
+        BigDecimal expectedServiceCharge =
+                ServiceChargeCalculator.calculate(
+                        bill.getSubtotal(),
+                        bill.getServiceChargeRate()
+                );
+
+        if (!sameMoney(
+                savedServiceCharge,
+                expectedServiceCharge
+        ) || !sameMoney(
+                bill.getSubtotal().add(savedServiceCharge),
+                bill.getTotalAmount()
+        )) {
+
+            throw new BusinessRuleException(
+                    "Bill service charge is inconsistent"
             );
         }
 
@@ -646,7 +672,7 @@ public class StaffPaymentServiceImpl
         }
 
         if (!sameMoney(subtotal, bill.getSubtotal())
-                || !sameMoney(total, bill.getTotalAmount())) {
+                || !sameMoney(total, bill.getSubtotal())) {
 
             throw new BusinessRuleException(
                     "Bill and order amounts do not match"

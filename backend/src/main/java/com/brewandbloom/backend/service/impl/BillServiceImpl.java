@@ -39,6 +39,8 @@ import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.brewandbloom.backend.util.ServiceChargeCalculator;
+
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -189,7 +191,28 @@ public class BillServiceImpl
 
         bill.setSubtotal(subtotal);
 
-        bill.setTotalAmount(totalAmount);
+        BigDecimal serviceCharge =
+                ServiceChargeCalculator.calculateCurrent(
+                        subtotal
+                );
+
+        BigDecimal finalTotal =
+                totalAmount.add(serviceCharge);
+
+        if (finalTotal.compareTo(MAX_AMOUNT) > 0) {
+
+            throw new BusinessRuleException(
+                    "Final bill amount exceeds the allowed limit"
+            );
+        }
+
+        bill.setServiceCharge(serviceCharge);
+
+        bill.setServiceChargeRate(
+                ServiceChargeCalculator.CURRENT_RATE
+        );
+
+        bill.setTotalAmount(finalTotal);
 
         bill.setPaidAmount(BigDecimal.ZERO);
 
@@ -243,7 +266,7 @@ public class BillServiceImpl
     @Override
     @Transactional(readOnly = true)
     @PreAuthorize(
-            "hasAnyRole('ADMIN', 'CASHIER', 'WAITER')"
+            "hasAnyRole('ADMIN', 'CASHIER', 'BARISTA', 'WAITER')"
     )
     public List<BillResponse> getBills(
             BillStatus status
@@ -276,7 +299,7 @@ public class BillServiceImpl
     @Override
     @Transactional(readOnly = true)
     @PreAuthorize(
-            "hasAnyRole('ADMIN', 'CASHIER', 'WAITER')"
+            "hasAnyRole('ADMIN', 'CASHIER', 'BARISTA', 'WAITER')"
     )
     public BillResponse getBill(
             UUID billId

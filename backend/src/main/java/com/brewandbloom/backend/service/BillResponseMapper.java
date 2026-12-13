@@ -84,6 +84,10 @@ public class BillResponseMapper {
 
                 bill.getSubtotal(),
 
+                bill.getServiceCharge(),
+
+                bill.getServiceChargeRate(),
+
                 bill.getTotalAmount(),
 
                 bill.getPaidAmount(),

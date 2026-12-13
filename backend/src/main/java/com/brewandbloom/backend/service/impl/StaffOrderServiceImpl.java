@@ -295,7 +295,6 @@ public class StaffOrderServiceImpl
     ) {
 
         if (status == null) {
-
             throw new BusinessRuleException(
                     "Order status is required"
             );
@@ -303,19 +302,14 @@ public class StaffOrderServiceImpl
 
         switch (status) {
 
-            case CONFIRMED ->
-                    requireRole("CASHIER");
-
-            case PREPARING, READY ->
-                    requireRole("BARISTA");
-
-            case SERVED ->
-                    requireRole("WAITER");
+            case CONFIRMED, PREPARING, READY, SERVED -> {
+                // All authorized staff roles can manage
+                // the normal order lifecycle.
+            }
 
             case PENDING ->
                     throw new BusinessRuleException(
-                            "An order cannot be moved "
-                                    + "back to pending"
+                            "An order cannot be moved back to pending"
                     );
 
             case CANCELLED ->
@@ -331,7 +325,7 @@ public class StaffOrderServiceImpl
         }
     }
 
-    private void requireRole(String role) {
+private void requireRole(String role) {
 
         Authentication authentication =
                 SecurityContextHolder.getContext()
