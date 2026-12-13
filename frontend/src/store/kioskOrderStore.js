@@ -215,7 +215,7 @@ const useKioskOrderStore = create((set, get) => ({
     }
   },
 
-  async placeOrder() {
+  async placeOrder(selectedCartItemIds) {
     const context = getContext();
     const cartState = useKioskCartStore.getState();
     const cart = cartState.cart;
@@ -238,7 +238,8 @@ const useKioskOrderStore = create((set, get) => ({
         !cartState.hasLoaded ||
         cartState.isLoading ||
         cartState.needsRefresh ||
-        !cart.checkoutAllowed ||
+        !Array.isArray(selectedCartItemIds) ||
+        selectedCartItemIds.length === 0 ||
         !cart.cartId ||
         !cart.updatedAt ||
         !cart.items.length
@@ -251,11 +252,36 @@ const useKioskOrderStore = create((set, get) => ({
         return { success: false, message };
       }
 
+      const selectedIds = [...new Set(selectedCartItemIds)];
+
+      const selectedItems = cart.items.filter(
+        (item) => selectedIds.includes(item.id)
+      );
+
+      if (
+        selectedItems.length !== selectedIds.length ||
+        selectedItems.some(
+          (item) => item.valid !== true ||
+            !Number.isFinite(Number(item.totalPrice))
+        )
+      ) {
+        const message = "Some selected items are unavailable. Refresh your cart.";
+        set({ error: message });
+        return { success: false, message };
+      }
+
+      const expectedTotal = selectedItems.reduce(
+        (sum, item) =>
+          sum + Math.round(Number(item.totalPrice) * 100),
+        0
+      ) / 100;
+
       payload = {
         requestId: crypto.randomUUID(),
         cartId: cart.cartId,
         cartUpdatedAt: cart.updatedAt,
-        expectedTotal: cart.subtotal,
+        selectedCartItemIds: selectedIds,
+        expectedTotal,
       };
     }
 
@@ -312,7 +338,7 @@ const useKioskOrderStore = create((set, get) => ({
         error: "",
       }));
 
-      // The backend has already cleared the cart.
+      // Reload the cart to retrieve the remaining unselected items.
       useKioskCartStore.getState().resetCart();
 
       await useKioskCartStore

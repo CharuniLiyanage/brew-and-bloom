@@ -73,6 +73,8 @@ function KioskCartItem({
   onQuantityChange,
   onEdit,
   onRemove,
+  selected,
+  onToggle,
 }) {
   const valid = item.valid === true;
 
@@ -87,7 +89,18 @@ function KioskCartItem({
 
       <div className="flex flex-col gap-5 sm:flex-row">
 
-        {/* Product image */}
+        <label className="flex min-h-12 shrink-0 cursor-pointer items-center gap-2">
+  <input
+    type="checkbox"
+    checked={selected}
+    disabled={disabled || !valid}
+    onChange={() => onToggle(item.id)}
+    aria-label={`Select ${item.productName}`}
+    className="h-6 w-6 accent-[#6F4E37]"
+  />
+</label>
+
+{/* Product image */}
 
         <div className="h-36 w-full shrink-0 overflow-hidden rounded-2xl sm:h-32 sm:w-32">
 
@@ -321,7 +334,7 @@ export default function KioskCartPage() {
   } = useKioskOrderStore();
 
   async function handlePlaceOrder() {
-    const result = await placeOrder();
+    const result = await placeOrder(selectedCartItemIds);
 
     if (result.success) {
       setOrderConfirmationOpen(false);
@@ -403,6 +416,55 @@ export default function KioskCartPage() {
     useState("");
 
   const items = cart?.items || [];
+
+  const [excludedIds, setExcludedIds] = useState([]);
+
+  const validItems = items.filter(
+    (item) => item.valid === true
+  );
+
+  const selectedItems = validItems.filter(
+    (item) => !excludedIds.includes(item.id)
+  );
+
+  const selectedCartItemIds = selectedItems.map(
+    (item) => item.id
+  );
+
+  const selectedQuantity = selectedItems.reduce(
+    (sum, item) => sum + item.quantity, 0
+  );
+
+  const selectedSubtotal = selectedItems.reduce(
+    (sum, item) =>
+      sum + Math.round(Number(item.totalPrice) * 100),
+    0
+  ) / 100;
+
+  const allSelected =
+    validItems.length > 0 &&
+    selectedItems.length === validItems.length;
+
+  function toggleItem(id) {
+    setExcludedIds((previous) =>
+      previous.includes(id)
+        ? previous.filter((value) => value !== id)
+        : [...previous, id]
+    );
+  }
+
+  function toggleAll() {
+    setExcludedIds(
+      allSelected
+        ? validItems.map((item) => item.id)
+        : []
+    );
+  }
+
+  useEffect(() => {
+    setExcludedIds([]);
+    setOrderConfirmationOpen(false);
+  }, [session?.id]);
 
   const controlsDisabled =
     isPlacing ||
@@ -818,8 +880,8 @@ export default function KioskCartPage() {
                 </h2>
 
                 <p className="mt-1 text-sm text-[#6F4E37]">
-                  {cart.itemCount} selections ·{" "}
-                  {cart.totalQuantity} total items
+                  {selectedItems.length} selections ·{" "}
+                  {selectedQuantity} total items
                 </p>
 
               </div>
@@ -845,7 +907,24 @@ export default function KioskCartPage() {
 
             )}
 
-            {items.map((item) => (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#6F4E37]/10 bg-[#FFFCF8] p-4">
+  <label className="flex min-h-12 cursor-pointer items-center gap-3 text-sm font-semibold text-[#6F4E37]">
+    <input
+      type="checkbox"
+      checked={allSelected}
+      disabled={controlsDisabled || validItems.length === 0}
+      onChange={toggleAll}
+      className="h-6 w-6 accent-[#6F4E37]"
+    />
+    Select All
+  </label>
+
+  <span className="text-sm text-[#A67B5B]">
+    {selectedItems.length} of {items.length} selected
+  </span>
+</div>
+
+{items.map((item) => (
 
               <KioskCartItem
                 key={item.id}
@@ -857,6 +936,8 @@ export default function KioskCartPage() {
                   activeItemId === item.id
                 }
                 onQuantityChange={handleQuantityChange}
+                selected={item.valid === true && !excludedIds.includes(item.id)}
+                onToggle={toggleItem}
                 onEdit={openEdit}
                 onRemove={openRemoveConfirmation}
               />
@@ -916,10 +997,10 @@ export default function KioskCartPage() {
 
                 <div className="flex items-center justify-between text-sm text-[#6F4E37]">
 
-                  <span>Cart selections</span>
+                  <span>Selected products</span>
 
                   <span className="font-medium">
-                    {cart.itemCount}
+                    {selectedItems.length}
                   </span>
 
                 </div>
@@ -929,7 +1010,7 @@ export default function KioskCartPage() {
                   <span>Total quantity</span>
 
                   <span className="font-medium">
-                    {cart.totalQuantity}
+                    {selectedQuantity}
                   </span>
 
                 </div>
@@ -939,7 +1020,7 @@ export default function KioskCartPage() {
                   <span>Subtotal</span>
 
                   <span className="font-medium">
-                    {formatPrice(cart.subtotal)}
+                    {formatPrice(selectedSubtotal)}
                   </span>
 
                 </div>
@@ -975,7 +1056,7 @@ export default function KioskCartPage() {
                   </p>
 
                   <p className="mt-2 text-3xl font-semibold text-[#2D1B14]">
-                    {formatPrice(cart.subtotal)}
+                    {formatPrice(selectedSubtotal)}
                   </p>
 
                 </div>
@@ -985,7 +1066,7 @@ export default function KioskCartPage() {
   disabled={
     isPlacing ||
     (!pendingRequest &&
-      (controlsDisabled || !cart.checkoutAllowed))
+      (controlsDisabled || selectedItems.length === 0))
   }
   onClick={() => {
     clearOrderError();
@@ -994,7 +1075,7 @@ export default function KioskCartPage() {
   className="flex min-h-14 w-full items-center justify-center gap-3 rounded-2xl bg-[#6F4E37] px-5 py-4 font-semibold text-white hover:bg-[#4B3023] disabled:cursor-not-allowed disabled:opacity-50"
 >
   <ShoppingBag size={21} />
-  {pendingRequest ? "Retry Order" : "Place Order"}
+  {pendingRequest ? "Retry Order" : "Place Selected Order"}
 </button>
 
 <p className="text-center text-xs leading-relaxed text-[#A67B5B]">
@@ -1003,7 +1084,13 @@ export default function KioskCartPage() {
 
 <OrderConfirmationModal
   open={orderConfirmationOpen}
-  cart={cart}
+  cart={{
+    ...cart,
+    items: selectedItems,
+    itemCount: selectedItems.length,
+    totalQuantity: selectedQuantity,
+    subtotal: selectedSubtotal,
+  }}
   isPlacing={isPlacing}
   error={orderError}
   pendingRequest={pendingRequest}

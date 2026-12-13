@@ -194,6 +194,26 @@ export const useTableSessionStore = create((set, get) => ({
 
     const sessionId = state.session.id;
 
+    try {
+      if (
+        sessionStorage.getItem(
+          `brew-bloom-pending-order:${sessionId}`
+        )
+      ) {
+        set({
+          error: "Please confirm your pending order before cancelling."
+        });
+
+        return { success: false };
+      }
+    } catch {
+      set({
+        error: "Unable to verify pending orders. Please reload."
+      });
+
+      return { success: false };
+    }
+
     const version = ++requestVersion;
 
     set({
