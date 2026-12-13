@@ -1,5 +1,4 @@
 import { useMemo, useState } from "react";
-
 import { useSearchParams } from "react-router-dom";
 
 import {
@@ -9,11 +8,10 @@ import {
   RefreshCw,
   Sparkles,
   Heart,
-  ShoppingBag,
+  Tablet,
 } from "lucide-react";
 
 import useMenu from "../../hooks/useMenu";
-import useMenuOrdering from "../../hooks/useMenuOrdering";
 
 import MenuHero from "../../components/menu/MenuHero";
 import MenuCategoryBar from "../../components/menu/MenuCategoryBar";
@@ -21,8 +19,6 @@ import MenuFilters from "../../components/menu/MenuFilters";
 import MenuProductCard from "../../components/menu/MenuProductCard";
 import MenuProductSkeleton from "../../components/menu/MenuProductSkeleton";
 import ProductDetailsModal from "../../components/menu/ProductDetailsModal";
-
-import CartFeedback from "../../components/customize/CartFeedback";
 
 const DEFAULT_FILTERS = {
   search: "",
@@ -46,9 +42,6 @@ export default function MenuPage() {
   const [selectedProduct, setSelectedProduct] =
     useState(null);
 
-  const [localError, setLocalError] =
-    useState("");
-
   const {
     categories,
     products,
@@ -57,8 +50,6 @@ export default function MenuPage() {
     error,
     refresh,
   } = useMenu();
-
-  const ordering = useMenuOrdering();
 
   const selectedCategoryData = categories.find(
     (category) => category.slug === selectedCategory
@@ -90,88 +81,10 @@ export default function MenuPage() {
     changeCategory("");
   };
 
-  function dismissFeedback() {
-    setLocalError("");
-    ordering.clearMessages();
-  }
-
-  function handleViewDetails(product) {
-    dismissFeedback();
-    setSelectedProduct(product);
-  }
-
-  async function handleOrder(product) {
-    if (
-      !product.available ||
-      ordering.isStaffAccount ||
-      ordering.busy ||
-      ordering.needsRefresh
-    ) {
-      return;
-    }
-
-    dismissFeedback();
-
-    // Customizable product: open Coffee Builder.
-
-    if (customizableIds.has(product.id)) {
-      ordering.openBuilder(product);
-      return;
-    }
-
-    // Products requiring configuration:
-    // inspect the latest product details first.
-
-    if (product.hasSizes || product.customizable) {
-      setSelectedProduct(product);
-      return;
-    }
-
-    // Standard product: add quantity 1.
-
-    try {
-      const result = await ordering.addProduct(product);
-
-      if (
-        !result.success &&
-        !result.redirected &&
-        !result.cancelled
-      ) {
-        setLocalError(result.message || "");
-      }
-    } catch {
-      setLocalError(
-        "Unable to add the product. Please check your cart."
-      );
-    }
-  }
-
-  async function handleModalAdd(product, configuration) {
-    dismissFeedback();
-
-    try {
-      const result = await ordering.addProduct(
-        product,
-        configuration
-      );
-
-      if (result.success) {
-        setSelectedProduct(null);
-      }
-
-      return result;
-    } catch {
-      return {
-        success: false,
-        message: "Unable to add the product. Please check your cart.",
-      };
-    }
-  }
-
   const filteredProducts = useMemo(() => {
     const keyword = filters.search.trim().toLowerCase();
 
-    let result = products.filter((product) => {
+    const result = products.filter((product) => {
       const matchesCategory =
         !selectedCategory ||
         product.categorySlug === selectedCategory;
@@ -185,31 +98,17 @@ export default function MenuPage() {
         .join(" ")
         .toLowerCase();
 
-      const matchesSearch =
-        !keyword || searchableText.includes(keyword);
-
-      const matchesAvailability =
-        !filters.availableOnly ||
-        product.available === true;
-
-      const matchesFeatured =
-        !filters.featuredOnly ||
-        product.featured === true;
-
-      const matchesCustomization =
-        !filters.customizableOnly ||
-        customizableIds.has(product.id);
-
       return (
         matchesCategory &&
-        matchesSearch &&
-        matchesAvailability &&
-        matchesFeatured &&
-        matchesCustomization
+        (!keyword || searchableText.includes(keyword)) &&
+        (!filters.availableOnly ||
+          product.available === true) &&
+        (!filters.featuredOnly ||
+          product.featured === true) &&
+        (!filters.customizableOnly ||
+          customizableIds.has(product.id))
       );
     });
-
-    result = [...result];
 
     switch (filters.sort) {
       case "price-low":
@@ -270,11 +169,7 @@ export default function MenuPage() {
           {/* Section Introduction */}
 
           <div className="mb-10 text-center">
-            <div
-              className="mb-4 inline-flex items-center
-                gap-2 text-xs font-medium uppercase
-                tracking-[0.2em] text-coffee"
-            >
+            <div className="mb-4 inline-flex items-center gap-2 text-xs font-medium uppercase tracking-[0.2em] text-coffee">
               <Sparkles size={15} />
               Something for every mood
             </div>
@@ -288,6 +183,29 @@ export default function MenuPage() {
               refreshing beverages and delightful
               treats made for your everyday moments.
             </p>
+          </div>
+
+          {/* In-store Ordering Information */}
+
+          <div className="mb-8 flex items-start gap-4 rounded-2xl border border-coffee-light/20 bg-cream p-5 md:items-center">
+
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-coffee text-cream">
+              <Tablet size={23} />
+            </div>
+
+            <div>
+              <h3 className="text-sm font-semibold text-espresso">
+                Discover today. Enjoy in-store.
+              </h3>
+
+              <p className="mt-1 text-xs leading-6 text-coffee sm:text-sm">
+                Explore our menu and discover your favourites.
+                When you visit Brew & Bloom, use your smart
+                table screen to customize your coffee and
+                place your order.
+              </p>
+            </div>
+
           </div>
 
           {/* Dynamic Categories */}
@@ -309,37 +227,10 @@ export default function MenuPage() {
             />
           </div>
 
-          {/* Cart Feedback */}
-
-          {ordering.isCustomer && (
-            <div className="mt-6">
-              <CartFeedback
-                successMessage={ordering.successMessage}
-                error={localError || ordering.error}
-                needsRefresh={ordering.needsRefresh}
-                isRefreshing={ordering.isLoading}
-                onDismiss={dismissFeedback}
-                onRefresh={ordering.refreshCart}
-                onViewCart={ordering.viewCart}
-              />
-            </div>
-          )}
-
-          {ordering.isStaffAccount && (
-            <div className="mt-6 rounded-2xl border border-border bg-cream p-4">
-              <p className="text-xs leading-6 text-coffee">
-                You can explore our menu. Online ordering
-                is available for customer accounts only.
-              </p>
-            </div>
-          )}
-
           {/* Results Heading */}
 
-          <div
-            className="mb-6 mt-10 flex flex-wrap
-              items-end justify-between gap-3"
-          >
+          <div className="mb-6 mt-10 flex flex-wrap items-end justify-between gap-3">
+
             <div>
               <h2 className="text-2xl font-semibold text-espresso md:text-3xl">
                 {selectedCategoryData?.name ||
@@ -367,66 +258,37 @@ export default function MenuPage() {
               )}
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={refresh}
-                disabled={loading}
-                className="inline-flex items-center
-                  gap-2 rounded-full border
-                  border-border px-4 py-2.5
-                  text-xs font-medium text-coffee
-                  hover:bg-cream disabled:opacity-50"
-              >
-                <RefreshCw
-                  size={14}
-                  className={loading ? "animate-spin" : ""}
-                />
-                Refresh Menu
-              </button>
+            <button
+              type="button"
+              onClick={refresh}
+              disabled={loading}
+              className="inline-flex items-center gap-2 rounded-full border border-border px-4 py-2.5 text-xs font-medium text-coffee hover:bg-cream disabled:opacity-50"
+            >
+              <RefreshCw
+                size={14}
+                className={loading ? "animate-spin" : ""}
+              />
+              Refresh Menu
+            </button>
 
-              {ordering.isCustomer &&
-                !ordering.needsRefresh &&
-                ordering.cart?.totalQuantity > 0 && (
-                  <button
-                    type="button"
-                    onClick={ordering.viewCart}
-                    className="inline-flex items-center
-                      gap-2 rounded-full bg-espresso
-                      px-4 py-2.5 text-xs font-semibold
-                      text-soft-white hover:bg-coffee"
-                  >
-                    <ShoppingBag size={15} />
-                    View Cart ({ordering.cart.totalQuantity})
-                  </button>
-                )}
-            </div>
           </div>
 
-          {/* Loading State */}
+          {/* Loading */}
 
           {loading && (
-            <div
-              role="status"
-              aria-label="Loading menu"
-              className="grid grid-cols-1 gap-5
-                sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
-            >
-              {Array.from({ length: 8 }).map(
-                (_, index) => (
-                  <MenuProductSkeleton key={index} />
-                )
-              )}
+            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              {Array.from({ length: 8 }, (_, index) => (
+                <MenuProductSkeleton key={index} />
+              ))}
             </div>
           )}
 
-          {/* Error State */}
+          {/* Error */}
 
           {!loading && error && (
             <div
               role="alert"
-              className="rounded-3xl border border-danger/20
-                bg-danger/5 px-6 py-16 text-center"
+              className="rounded-3xl border border-danger/20 bg-cream px-6 py-16 text-center"
             >
               <AlertCircle
                 size={42}
@@ -434,11 +296,13 @@ export default function MenuPage() {
               />
 
               <h3 className="mt-5 text-xl font-semibold text-espresso">
-                Something went wrong
+                Unable to load our menu
               </h3>
 
-              <p className="mx-auto mt-3 max-w-md text-sm leading-7 text-muted">
-                {error}
+              <p className="mt-3 text-sm text-muted">
+                {typeof error === "string"
+                  ? error
+                  : "Please check your connection and try again."}
               </p>
 
               <button
@@ -457,132 +321,87 @@ export default function MenuPage() {
           {!loading &&
             !error &&
             filteredProducts.length === 0 && (
-              <div
-                className="rounded-3xl border
-                  border-dashed border-border
-                  bg-cream/40 px-6 py-20 text-center"
-              >
-                <div
-                  className="mx-auto flex h-20 w-20
-                    items-center justify-center
-                    rounded-full bg-cream text-coffee"
-                >
-                  <SearchX size={35} strokeWidth={1.5} />
-                </div>
+              <div className="rounded-3xl border border-border bg-cream px-6 py-16 text-center">
+
+                <SearchX
+                  size={46}
+                  className="mx-auto text-coffee-light"
+                />
 
                 <h3 className="mt-5 text-xl font-semibold text-espresso">
                   No menu items found
                 </h3>
 
-                <p className="mx-auto mt-3 max-w-md text-sm leading-7 text-muted">
-                  Try a different search or clear your
-                  filters to discover more favourites.
+                <p className="mt-3 text-sm text-muted">
+                  Try another search or change your filters.
                 </p>
 
                 <button
                   type="button"
                   onClick={resetAll}
-                  className="btn-secondary mt-6"
+                  className="btn-primary mt-6"
                 >
-                  Explore All Menu
+                  Explore All Items
                 </button>
+
               </div>
             )}
 
-          {/* Products Grid */}
+          {/* Product Grid */}
 
           {!loading &&
             !error &&
             filteredProducts.length > 0 && (
-              <div
-                className="grid grid-cols-1 gap-5
-                  sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
-              >
+              <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+
                 {filteredProducts.map((product) => (
                   <MenuProductCard
-                    key={`${product.id}-${product.imageUrl}`}
+                    key={product.id}
                     product={product}
-                    customizable={customizableIds.has(product.id)}
-                    onViewDetails={handleViewDetails}
-                    onOrder={handleOrder}
-                    isAuthenticated={ordering.isAuthenticated}
-                    isStaffAccount={ordering.isStaffAccount}
-                    isAdding={
-                      ordering.activeProductId === product.id
-                    }
-                    orderDisabled={
-                      ordering.busy || ordering.needsRefresh
-                    }
+                    customizable={customizableIds.has(
+                      product.id
+                    )}
+                    onViewDetails={setSelectedProduct}
                   />
                 ))}
+
               </div>
             )}
-        </div>
-      </section>
 
-      {/* Closing Brand Section */}
+          {/* Closing Note */}
 
-      <section
-        className="relative overflow-hidden
-          bg-espresso py-16 text-center md:py-20"
-      >
-        <div
-          className="pointer-events-none absolute
-            -left-20 -top-20 h-72 w-72 rounded-full
-            bg-caramel/10 blur-3xl"
-        />
+          <div className="mt-14 rounded-3xl bg-cream p-8 text-center md:p-12">
 
-        <div
-          className="pointer-events-none absolute
-            -bottom-20 -right-20 h-72 w-72
-            rounded-full bg-coffee/30 blur-3xl"
-        />
+            <Coffee
+              size={36}
+              className="mx-auto text-coffee"
+            />
 
-        <div className="section-container relative">
-          <Coffee
-            size={38}
-            strokeWidth={1.4}
-            className="mx-auto text-caramel"
-          />
+            <h3 className="mt-4 text-2xl font-semibold text-espresso">
+              Made with love, served with happiness.
+            </h3>
 
-          <h2 className="mt-5 text-3xl font-semibold text-soft-white md:text-4xl">
-            Every Sip, a Little Happiness.
-          </h2>
+            <p className="mx-auto mt-3 max-w-xl text-sm leading-7 text-muted">
+              Every cup and every bite is prepared with care.
+              We look forward to welcoming you to Brew & Bloom.
+            </p>
 
-          <p className="mx-auto mt-4 max-w-lg text-sm leading-7 text-cream/70">
-            Good coffee, comforting flavours and
-            beautiful moments. There is always
-            something special waiting for you.
-          </p>
+            <Heart
+              size={19}
+              className="mx-auto mt-5 text-caramel"
+            />
 
-          <div className="mt-6 inline-flex items-center gap-2 text-xs text-caramel">
-            <Heart size={15} />
-            Made with love at Brew & Bloom
           </div>
+
         </div>
       </section>
 
-      {/* Product Details Modal */}
+      {/* Read-only Product Details */}
 
       {selectedProduct && (
         <ProductDetailsModal
           key={selectedProduct.id}
           product={selectedProduct}
-          customizable={
-            customizableIds.has(selectedProduct.id)
-          }
-          isAuthenticated={ordering.isAuthenticated}
-          isStaffAccount={ordering.isStaffAccount}
-          isAdding={
-            ordering.activeProductId === selectedProduct.id
-          }
-          orderDisabled={
-            ordering.busy || ordering.needsRefresh
-          }
-          needsRefresh={ordering.needsRefresh}
-          onRefreshCart={ordering.refreshCart}
-          onCustomize={ordering.openBuilder}
-          onAddToCart={handleModalAdd}
           onClose={() => setSelectedProduct(null)}
         />
       )}

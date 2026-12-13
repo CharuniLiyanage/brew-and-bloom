@@ -13,11 +13,36 @@ const priceApi = axios.create({
 });
 
 const priceService = {
-  async calculatePrice(payload, config = {}) {
+  async calculatePrice(
+    payload,
+    {
+      credential,
+      sessionId,
+      ...config
+    } = {}
+  ) {
+    if (!credential || !sessionId) {
+      throw new Error(
+        "An active table session is required."
+      );
+    }
+
     const response = await priceApi.post(
-      "/menu/calculate-price",
+      "/kiosk/calculate-price",
       payload,
-      config
+      {
+        ...config,
+
+        headers: {
+          ...config.headers,
+          Authorization: `Device ${credential}`,
+        },
+
+        params: {
+          ...config.params,
+          sessionId,
+        },
+      }
     );
 
     return response.data;

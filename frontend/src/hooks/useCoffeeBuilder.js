@@ -72,6 +72,31 @@ export default function useCoffeeBuilder() {
           (product) => product.active && product.available
         );
 
+        if (
+          requestedSlug &&
+          !availableProducts.some(
+            (product) => product.slug === requestedSlug
+          )
+        ) {
+          const requestedDetails =
+            await menuService.getProductDetails(
+              requestedSlug,
+              { signal: controller.signal }
+            );
+
+          if (controller.signal.aborted) return;
+
+          const requestedProduct = requestedDetails?.product;
+
+          if (
+            requestedProduct?.active &&
+            requestedProduct?.available &&
+            requestedProduct.slug === requestedSlug
+          ) {
+            availableProducts.push(requestedProduct);
+          }
+        }
+
         setProducts(availableProducts);
       } catch (error) {
         if (controller.signal.aborted) return;
@@ -94,7 +119,7 @@ export default function useCoffeeBuilder() {
     loadProducts();
 
     return () => controller.abort();
-  }, [productReload]);
+  }, [productReload, requestedSlug]);
 
   // Synchronize selected product with the URL.
 

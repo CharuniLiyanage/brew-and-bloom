@@ -9,7 +9,7 @@ export default function SizeSelector({
   if (sizes.length === 0) return null;
 
   return (
-    <section className="rounded-2xl border border-border bg-soft-white p-5 shadow-soft md:p-6">
+    <section className="kiosk-size-selector w-full min-w-0 rounded-2xl border border-border bg-soft-white p-3 shadow-soft sm:p-4 xl:p-6">
 
       <div className="mb-5 flex items-center gap-3">
 
@@ -29,7 +29,7 @@ export default function SizeSelector({
 
       </div>
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+      <div className="grid w-full min-w-0 grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3">
 
         {sizes.map((size, index) => {
           const selected = selectedSizeId === size.id;
@@ -41,7 +41,7 @@ export default function SizeSelector({
               disabled={disabled}
               aria-pressed={selected}
               onClick={() => onSelect(size.id)}
-              className={`relative flex min-h-36 flex-col items-center justify-center rounded-2xl border-2 p-4 transition-all duration-300 disabled:opacity-50 ${
+              className={`relative flex w-full min-w-0 min-h-32 flex-col items-center justify-center rounded-xl border-2 p-2 sm:min-h-36 sm:p-3 transition-all duration-300 disabled:opacity-50 ${
                 selected
                   ? "border-coffee bg-coffee text-soft-white shadow-card"
                   : "border-border bg-cream/50 text-coffee hover:border-coffee-light"
@@ -51,7 +51,7 @@ export default function SizeSelector({
               {selected && (
                 <Check
                   size={16}
-                  className="absolute right-3 top-3"
+                  className="absolute right-2 top-2"
                 />
               )}
 
@@ -60,7 +60,7 @@ export default function SizeSelector({
                 strokeWidth={1.5}
               />
 
-              <span className="mt-3 text-sm font-semibold">
+              <span className="mt-2 max-w-full break-words text-center text-xs font-semibold sm:text-sm">
                 {size.name}
               </span>
 
@@ -70,7 +70,7 @@ export default function SizeSelector({
                 </span>
               )}
 
-              <span className="mt-2 text-xs font-medium">
+              <span className="mt-2 max-w-full break-words text-center text-xs font-medium">
                 Rs. {Number(size.price).toLocaleString("en-LK", {
                   minimumFractionDigits: 2,
                   maximumFractionDigits: 2,
@@ -79,7 +79,7 @@ export default function SizeSelector({
 
               {size.defaultSize && (
                 <span
-                  className={`mt-2 rounded-full px-2 py-1 text-[10px] ${
+                  className={`mt-2 max-w-full break-words rounded-full px-1.5 py-1 text-center text-[9px] ${
                     selected
                       ? "bg-white/15"
                       : "bg-border text-coffee"

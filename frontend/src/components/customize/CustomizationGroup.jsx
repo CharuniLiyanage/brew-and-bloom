@@ -34,11 +34,11 @@ export default function CustomizationGroup({
   }
 
   return (
-    <section className="rounded-2xl border border-border bg-soft-white p-5 shadow-soft md:p-6">
+    <section className="kiosk-option-group w-full min-w-0 rounded-2xl border border-border bg-soft-white p-3 shadow-soft sm:p-4 xl:p-6">
 
-      <div className="mb-5 flex items-start justify-between gap-3">
+      <div className="mb-4 flex min-w-0 flex-wrap items-start justify-between gap-2">
 
-        <div className="flex items-center gap-3">
+        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
 
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-cream text-coffee">
             <SlidersHorizontal size={18} />
@@ -91,7 +91,7 @@ export default function CustomizationGroup({
               disabled={optionDisabled}
               aria-pressed={selected}
               onClick={() => onToggle(group.id, option.id)}
-              className={`flex w-full items-center gap-3 rounded-xl border p-3 text-left transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-40 ${
+              className={`kiosk-option-row grid w-full min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 rounded-xl border p-2 sm:flex sm:gap-3 sm:p-3 text-left transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-40 ${
                 selected
                   ? "border-caramel bg-cream"
                   : "border-border bg-soft-white hover:border-coffee-light hover:bg-cream/50"
@@ -123,7 +123,7 @@ export default function CustomizationGroup({
                   src={option.imageUrl}
                   alt=""
                   loading="lazy"
-                  className="h-10 w-10 shrink-0 rounded-lg object-cover"
+                  className="hidden h-10 w-10 shrink-0 rounded-lg object-cover sm:block"
                   onError={(event) => {
                     event.currentTarget.style.display = "none";
                   }}
@@ -132,7 +132,7 @@ export default function CustomizationGroup({
 
               <div className="min-w-0 flex-1">
 
-                <p className="text-sm font-medium text-espresso">
+                <p className="break-words text-xs font-medium text-espresso sm:text-sm">
                   {option.name}
                 </p>
 
@@ -144,7 +144,7 @@ export default function CustomizationGroup({
 
               </div>
 
-              <span className="shrink-0 text-xs font-medium text-coffee">
+              <span className="max-w-[90px] break-words text-right text-[10px] font-medium text-coffee sm:max-w-none sm:shrink-0 sm:text-xs">
 
                 {Number(option.additionalPrice) === 0
                   ? "Included"

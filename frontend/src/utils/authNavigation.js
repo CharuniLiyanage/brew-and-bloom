@@ -9,10 +9,7 @@ export const ROLE_ROUTES = Object.freeze({
 const CUSTOMER_RETURN_PATHS = new Set([
   "/",
   "/menu",
-  "/customize",
-  "/cart",
   "/profile",
-  "/orders",
   "/reservations",
   "/about",
   "/contact",
