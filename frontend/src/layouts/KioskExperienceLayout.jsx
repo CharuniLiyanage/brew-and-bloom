@@ -1,3 +1,7 @@
+import useKioskOrderSession from "../hooks/useKioskOrderSession";
+import useKioskOrderStore from "../store/kioskOrderStore";
+import OrderSuccessModal from "../components/kiosk/OrderSuccessModal";
+
 import {
   Navigate,
   Outlet,
@@ -22,6 +26,16 @@ import useKioskCartStore from "../store/kioskCartStore";
 import { Link } from "react-router-dom";
 
 export default function KioskExperienceLayout() {
+  useKioskOrderSession();
+
+  const lastOrder = useKioskOrderStore(
+    (state) => state.lastOrder
+  );
+
+  const dismissSuccess = useKioskOrderStore(
+    (state) => state.dismissSuccess
+  );
+
   const location = useLocation();
 
   const {
@@ -246,6 +260,11 @@ export default function KioskExperienceLayout() {
       </main>
 
       <KioskNavigation />
+
+      <OrderSuccessModal
+        order={lastOrder}
+        onClose={dismissSuccess}
+      />
 
     </div>
   );

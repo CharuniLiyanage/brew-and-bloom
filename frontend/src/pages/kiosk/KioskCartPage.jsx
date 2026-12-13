@@ -1,3 +1,6 @@
+import useKioskOrderStore from "../../store/kioskOrderStore";
+import OrderConfirmationModal from "../../components/kiosk/OrderConfirmationModal";
+
 import KioskErrorNotification from "../../components/kiosk/KioskErrorNotification";
 import KioskScrollToTop from "../../components/kiosk/KioskScrollToTop";
 import { useEffect, useState } from "react";
@@ -306,6 +309,25 @@ function KioskCartItem({
 }
 
 export default function KioskCartPage() {
+  const [orderConfirmationOpen, setOrderConfirmationOpen] =
+    useState(false);
+
+  const {
+    isPlacing,
+    pendingRequest,
+    error: orderError,
+    placeOrder,
+    clearError: clearOrderError,
+  } = useKioskOrderStore();
+
+  async function handlePlaceOrder() {
+    const result = await placeOrder();
+
+    if (result.success) {
+      setOrderConfirmationOpen(false);
+    }
+  }
+
 
   const session = useTableSessionStore(
     (state) => state.session
@@ -383,6 +405,8 @@ export default function KioskCartPage() {
   const items = cart?.items || [];
 
   const controlsDisabled =
+    isPlacing ||
+    Boolean(pendingRequest) ||
     !hasLoaded ||
     isLoading ||
     isMutating ||
@@ -957,18 +981,35 @@ export default function KioskCartPage() {
                 </div>
 
                 <button
-                  type="button"
-                  disabled
-                  className="flex min-h-14 w-full cursor-not-allowed items-center justify-center gap-3 rounded-2xl bg-[#6F4E37] px-5 py-4 font-semibold text-white opacity-50"
-                >
-                  <ShoppingBag size={21} />
-                  Place Order
-                </button>
+  type="button"
+  disabled={
+    isPlacing ||
+    (!pendingRequest &&
+      (controlsDisabled || !cart.checkoutAllowed))
+  }
+  onClick={() => {
+    clearOrderError();
+    setOrderConfirmationOpen(true);
+  }}
+  className="flex min-h-14 w-full items-center justify-center gap-3 rounded-2xl bg-[#6F4E37] px-5 py-4 font-semibold text-white hover:bg-[#4B3023] disabled:cursor-not-allowed disabled:opacity-50"
+>
+  <ShoppingBag size={21} />
+  {pendingRequest ? "Retry Order" : "Place Order"}
+</button>
 
-                <p className="text-center text-xs leading-relaxed text-[#A67B5B]">
-                  Order confirmation will be available
-                  in the next system update.
-                </p>
+<p className="text-center text-xs leading-relaxed text-[#A67B5B]">
+  Your order will be sent directly to our cafe team.
+</p>
+
+<OrderConfirmationModal
+  open={orderConfirmationOpen}
+  cart={cart}
+  isPlacing={isPlacing}
+  error={orderError}
+  pendingRequest={pendingRequest}
+  onClose={() => setOrderConfirmationOpen(false)}
+  onConfirm={handlePlaceOrder}
+/>
 
               </div>
 

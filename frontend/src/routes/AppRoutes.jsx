@@ -1,3 +1,4 @@
+import KioskOrdersPage from "../pages/kiosk/KioskOrdersPage";
 import {
   Routes,
   Route,
@@ -287,6 +288,11 @@ export default function AppRoutes() {
               <Route
                 path="cart"
                 element={<KioskCartPage />}
+              />
+
+              <Route
+                path="orders"
+                element={<KioskOrdersPage />}
               />
             </Route>
           </Route>
