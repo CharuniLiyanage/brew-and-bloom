@@ -1,3 +1,4 @@
+
 import {
   Outlet,
   NavLink,
@@ -15,13 +16,25 @@ import {
 
 import useAuthStore from "../store/authStore";
 
+import ServiceRequestBell from "../components/staff/ServiceRequestBell";
+
 export default function StaffLayout() {
   const navigate = useNavigate();
 
-  const user = useAuthStore((state) => state.user);
-  const logout = useAuthStore((state) => state.logout);
+  const user = useAuthStore(
+    (state) => state.user
+  );
 
-  const canViewBills = ["ADMIN", "CASHIER", "BARISTA", "WAITER"].includes(user?.role);
+  const logout = useAuthStore(
+    (state) => state.logout
+  );
+
+  const canViewBills = [
+    "ADMIN",
+    "CASHIER",
+    "BARISTA",
+    "WAITER",
+  ].includes(user?.role);
 
   const navClass = ({ isActive }) =>
     `flex min-h-11 items-center gap-2 rounded-xl px-4 py-3 text-sm font-medium transition ${
@@ -32,7 +45,10 @@ export default function StaffLayout() {
 
   function handleLogout() {
     logout();
-    navigate("/login", { replace: true });
+
+    navigate("/login", {
+      replace: true,
+    });
   }
 
   return (
@@ -40,6 +56,9 @@ export default function StaffLayout() {
       <header className="bg-[#2D1B14] text-white">
         <div className="mx-auto max-w-[1600px] px-4 py-5 sm:px-8">
           <div className="flex flex-wrap items-center justify-between gap-4">
+
+            {/* Brand */}
+
             <Link
               to="/staff/orders"
               className="flex items-center gap-3"
@@ -62,7 +81,16 @@ export default function StaffLayout() {
               </div>
             </Link>
 
-            <div className="flex items-center gap-4">
+            {/* Staff controls */}
+
+            <div className="flex flex-wrap items-center gap-3 sm:gap-4">
+
+              {/* Customer assistance notifications */}
+
+              <ServiceRequestBell />
+
+              {/* Staff information */}
+
               <div className="text-right">
                 <p className="text-sm font-medium">
                   {user?.firstName} {user?.lastName}
@@ -73,16 +101,20 @@ export default function StaffLayout() {
                 </p>
               </div>
 
+              {/* Logout */}
+
               <button
                 type="button"
                 onClick={handleLogout}
                 aria-label="Logout"
-                className="rounded-xl bg-white/10 p-3"
+                className="rounded-xl bg-white/10 p-3 transition hover:bg-white/20"
               >
                 <LogOut size={20} />
               </button>
             </div>
           </div>
+
+          {/* Staff navigation */}
 
           <nav className="mt-5 flex flex-wrap gap-2 border-t border-white/10 pt-4">
             <NavLink
@@ -115,6 +147,8 @@ export default function StaffLayout() {
           </nav>
         </div>
       </header>
+
+      {/* Active staff page */}
 
       <main className="mx-auto max-w-[1600px] px-4 py-6 sm:px-8 sm:py-8">
         <Outlet />
