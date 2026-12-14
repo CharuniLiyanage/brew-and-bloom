@@ -1,3 +1,4 @@
+import ServiceBell from "../components/kiosk/ServiceBell";
 import useKioskPaymentCompletion from "../hooks/useKioskPaymentCompletion";
 import useKioskOrderSession from "../hooks/useKioskOrderSession";
 import useKioskOrderStore from "../store/kioskOrderStore";
@@ -269,6 +270,8 @@ return (
       </main>
 
       <KioskNavigation />
+
+      <ServiceBell />
 
       <OrderSuccessModal
         order={lastOrder}
