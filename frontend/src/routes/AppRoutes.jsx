@@ -1,9 +1,3 @@
-import KioskPaymentSuccessPage from "../pages/kiosk/KioskPaymentSuccessPage";
-import StaffOrdersPage from "../pages/staff/StaffOrdersPage";
-import StaffBillsPage from "../pages/staff/StaffBillsPage";
-
-import KioskBillPage from "../pages/kiosk/KioskBillPage";
-import KioskOrdersPage from "../pages/kiosk/KioskOrdersPage";
 import {
   Routes,
   Route,
@@ -35,6 +29,8 @@ import RegisterPage from "../pages/auth/RegisterPage";
 // Customer Pages
 
 import ProfilePage from "../pages/customer/ProfilePage";
+import ReservationPage from "../pages/customer/ReservationPage";
+import MyReservationsPage from "../pages/customer/MyReservationsPage";
 
 // Admin Pages
 
@@ -45,6 +41,12 @@ import AdminProductsPage from "../pages/admin/AdminProductsPage";
 import AdminCustomizationPage from "../pages/admin/AdminCustomizationPage";
 import AdminTablesPage from "../pages/admin/AdminTablesPage";
 import AdminTableSessionsPage from "../pages/admin/AdminTableSessionsPage";
+import AdminReservationsPage from "../pages/admin/AdminReservationsPage";
+
+// Staff Pages
+
+import StaffOrdersPage from "../pages/staff/StaffOrdersPage";
+import StaffBillsPage from "../pages/staff/StaffBillsPage";
 
 // Kiosk Pages
 
@@ -53,6 +55,9 @@ import KioskWelcomePage from "../pages/kiosk/KioskWelcomePage";
 import KioskMenuPage from "../pages/kiosk/KioskMenuPage";
 import KioskCustomizePage from "../pages/kiosk/KioskCustomizePage";
 import KioskCartPage from "../pages/kiosk/KioskCartPage";
+import KioskOrdersPage from "../pages/kiosk/KioskOrdersPage";
+import KioskBillPage from "../pages/kiosk/KioskBillPage";
+import KioskPaymentSuccessPage from "../pages/kiosk/KioskPaymentSuccessPage";
 
 // Common
 
@@ -68,21 +73,30 @@ import KioskSessionProtectedRoute from "../pages/kiosk/KioskSessionProtectedRout
 export default function AppRoutes() {
   return (
     <Routes>
-      {/* Standalone Digital Receipt */}
-      <Route path="receipt" element={<DigitalReceiptPage />} />
 
-      {/* Public Website */}
+      {/* ========================================
+          STANDALONE DIGITAL RECEIPT
+      ======================================== */}
+
+      <Route
+        path="receipt"
+        element={<DigitalReceiptPage />}
+      />
+
+      {/* ========================================
+          PUBLIC WEBSITE
+      ======================================== */}
 
       <Route element={<PublicLayout />}>
-        <Route index element={<HomePage />} />
-
-        <Route path="menu" element={<MenuPage />} />
 
         <Route
-          path="reservations"
-          element={
-            <PlaceholderPage title="Reserve a Table" />
-          }
+          index
+          element={<HomePage />}
+        />
+
+        <Route
+          path="menu"
+          element={<MenuPage />}
         />
 
         <Route
@@ -103,20 +117,28 @@ export default function AppRoutes() {
 
         <Route
           path="customize"
-          element={<Navigate to="/menu" replace />}
+          element={
+            <Navigate to="/menu" replace />
+          }
         />
 
         <Route
           path="cart"
-          element={<Navigate to="/menu" replace />}
+          element={
+            <Navigate to="/menu" replace />
+          }
         />
 
         <Route
           path="orders"
-          element={<Navigate to="/menu" replace />}
+          element={
+            <Navigate to="/menu" replace />
+          }
         />
 
-        {/* Customer Protected Pages */}
+        {/* ========================================
+            CUSTOMER PROTECTED PAGES
+        ======================================== */}
 
         <Route
           element={
@@ -125,17 +147,34 @@ export default function AppRoutes() {
             />
           }
         >
+
           <Route
             path="profile"
             element={<ProfilePage />}
           />
+
+          <Route
+            path="reservations"
+            element={<ReservationPage />}
+          />
+
+          <Route
+            path="my-reservations"
+            element={<MyReservationsPage />}
+          />
+
         </Route>
+
       </Route>
 
-      {/* Authentication */}
+      {/* ========================================
+          AUTHENTICATION
+      ======================================== */}
 
       <Route element={<GuestRoute />}>
+
         <Route element={<AuthLayout />}>
+
           <Route
             path="login"
             element={<LoginPage />}
@@ -145,23 +184,46 @@ export default function AppRoutes() {
             path="register"
             element={<RegisterPage />}
           />
+
         </Route>
+
       </Route>
 
-      {/* Admin Portal */}
+      {/* ========================================
+          ADMIN PORTAL
+      ======================================== */}
 
       <Route
         element={
-          <ProtectedRoute allowedRoles={["ADMIN"]} />
+          <ProtectedRoute
+            allowedRoles={["ADMIN"]}
+          />
         }
       >
-        <Route path="admin" element={<AdminLayout />}>
-          <Route path="reviews" element={<AdminReviewsPage />} />
-          <Route path="orders" element={<StaffOrdersPage />} />
-          <Route path="bills" element={<StaffBillsPage />} />
+
+        <Route
+          path="admin"
+          element={<AdminLayout />}
+        >
+
           <Route
             index
             element={<AdminDashboardPage />}
+          />
+
+          <Route
+            path="reviews"
+            element={<AdminReviewsPage />}
+          />
+
+          <Route
+            path="orders"
+            element={<StaffOrdersPage />}
+          />
+
+          <Route
+            path="bills"
+            element={<StaffBillsPage />}
           />
 
           <Route
@@ -189,16 +251,27 @@ export default function AppRoutes() {
             element={<AdminTableSessionsPage />}
           />
 
+          {/* Reservation Management */}
+
+          <Route
+            path="reservations"
+            element={<AdminReservationsPage />}
+          />
+
           <Route
             path="*"
             element={
               <PlaceholderPage title="Coming Soon" />
             }
           />
+
         </Route>
+
       </Route>
 
-      {/* Staff Portal */}
+      {/* ========================================
+          STAFF PORTAL
+      ======================================== */}
 
       <Route
         element={
@@ -212,35 +285,69 @@ export default function AppRoutes() {
           />
         }
       >
-        <Route path="staff" element={<StaffLayout />}>
-          <Route index element={<Navigate to="orders" replace />} />
 
-          <Route path="orders" element={<StaffOrdersPage />} />
+        <Route
+          path="staff"
+          element={<StaffLayout />}
+        >
+
+          <Route
+            index
+            element={
+              <Navigate to="orders" replace />
+            }
+          />
+
+          <Route
+            path="orders"
+            element={<StaffOrdersPage />}
+          />
+
+          {/* Staff Billing */}
 
           <Route
             element={
               <ProtectedRoute
-                allowedRoles={["ADMIN", "CASHIER", "BARISTA", "WAITER"]}
+                allowedRoles={[
+                  "ADMIN",
+                  "CASHIER",
+                  "BARISTA",
+                  "WAITER",
+                ]}
               />
             }
           >
-            <Route path="bills" element={<StaffBillsPage />} />
+
+            <Route
+              path="bills"
+              element={<StaffBillsPage />}
+            />
+
           </Route>
+
           {/* Cashier */}
 
           <Route
             element={
               <ProtectedRoute
-                allowedRoles={["CASHIER", "ADMIN"]}
+                allowedRoles={[
+                  "CASHIER",
+                  "ADMIN",
+                ]}
               />
             }
           >
+
             <Route
               path="cashier"
               element={
-                <Navigate to="/staff/orders" replace />
+                <Navigate
+                  to="/staff/orders"
+                  replace
+                />
               }
             />
+
           </Route>
 
           {/* Barista */}
@@ -248,16 +355,24 @@ export default function AppRoutes() {
           <Route
             element={
               <ProtectedRoute
-                allowedRoles={["BARISTA", "ADMIN"]}
+                allowedRoles={[
+                  "BARISTA",
+                  "ADMIN",
+                ]}
               />
             }
           >
+
             <Route
               path="barista"
               element={
-                <Navigate to="/staff/orders" replace />
+                <Navigate
+                  to="/staff/orders"
+                  replace
+                />
               }
             />
+
           </Route>
 
           {/* Waiter */}
@@ -265,23 +380,39 @@ export default function AppRoutes() {
           <Route
             element={
               <ProtectedRoute
-                allowedRoles={["WAITER", "ADMIN"]}
+                allowedRoles={[
+                  "WAITER",
+                  "ADMIN",
+                ]}
               />
             }
           >
+
             <Route
               path="waiter"
               element={
-                <Navigate to="/staff/orders" replace />
+                <Navigate
+                  to="/staff/orders"
+                  replace
+                />
               }
             />
+
           </Route>
+
         </Route>
+
       </Route>
 
-      {/* Smart Table Kiosk */}
+      {/* ========================================
+          SMART TABLE KIOSK
+      ======================================== */}
 
-      <Route path="kiosk" element={<KioskLayout />}>
+      <Route
+        path="kiosk"
+        element={<KioskLayout />}
+      >
+
         <Route
           path="pair"
           element={<DevicePairingPage />}
@@ -290,6 +421,7 @@ export default function AppRoutes() {
         {/* Authenticated Table Device */}
 
         <Route element={<DeviceProtectedRoute />}>
+
           <Route
             index
             element={<KioskWelcomePage />}
@@ -305,7 +437,9 @@ export default function AppRoutes() {
           <Route
             element={<KioskSessionProtectedRoute />}
           >
+
             <Route element={<KioskExperienceLayout />}>
+
               <Route
                 path="menu"
                 element={<KioskMenuPage />}
@@ -325,33 +459,43 @@ export default function AppRoutes() {
                 path="orders"
                 element={<KioskOrdersPage />}
               />
+
               <Route
                 path="bill"
                 element={<KioskBillPage />}
               />
+
             </Route>
+
           </Route>
+
         </Route>
 
         <Route
           path="*"
           element={<NotFoundPage />}
         />
+
       </Route>
 
-      {/* Unauthorized */}
+      {/* ========================================
+          UNAUTHORIZED
+      ======================================== */}
 
       <Route
         path="unauthorized"
         element={<UnauthorizedPage />}
       />
 
-      {/* Not Found */}
+      {/* ========================================
+          NOT FOUND
+      ======================================== */}
 
       <Route
         path="*"
         element={<NotFoundPage />}
       />
+
     </Routes>
   );
 }
