@@ -111,14 +111,14 @@ public class SecurityConfig {
 
                 .authorizeHttpRequests(auth -> auth
 
-                        // CORS preflight
+                        // CORS PREFLIGHT
 
                         .requestMatchers(
                                 HttpMethod.OPTIONS,
                                 "/**"
                         ).permitAll()
 
-                        // Disable legacy customer ordering APIs
+                        // DISABLE LEGACY ORDERING APIs
 
                         .requestMatchers(
                                 "/api/cart",
@@ -127,7 +127,7 @@ public class SecurityConfig {
                                 "/api/menu/calculate-price/**"
                         ).denyAll()
 
-                        // Public user authentication
+                        // PUBLIC USER AUTHENTICATION
 
                         .requestMatchers(
                                 HttpMethod.POST,
@@ -136,20 +136,20 @@ public class SecurityConfig {
                                 "/api/auth/google"
                         ).permitAll()
 
-                        // Public device pairing
+                        // PUBLIC DEVICE PAIRING
 
                         .requestMatchers(
                                 HttpMethod.POST,
                                 "/api/kiosk/devices/pair"
                         ).permitAll()
 
-                        // Registered table devices only
+                        // REGISTERED TABLE DEVICES
 
                         .requestMatchers(
                                 "/api/kiosk/**"
                         ).hasRole("TABLE_DEVICE")
 
-                        // Health endpoints
+                        // HEALTH ENDPOINTS
 
                         .requestMatchers(
                                 HttpMethod.GET,
@@ -157,7 +157,7 @@ public class SecurityConfig {
                                 "/actuator/health/**"
                         ).permitAll()
 
-                        // Public digital receipt - token required by service
+                        // PUBLIC DIGITAL RECEIPTS
 
                         .requestMatchers(
                                 HttpMethod.GET,
@@ -169,7 +169,7 @@ public class SecurityConfig {
                                 "/api/receipts/**"
                         ).denyAll()
 
-                        // Public customer reviews - read only
+                        // PUBLIC CUSTOMER REVIEWS
 
                         .requestMatchers(
                                 HttpMethod.GET,
@@ -182,33 +182,56 @@ public class SecurityConfig {
                                 "/api/public/reviews/**"
                         ).denyAll()
 
-                        // Public menu - read only
+                        // DISABLE GUEST RESERVATIONS
+
+                        .requestMatchers(
+                                "/api/public/reservations",
+                                "/api/public/reservations/**"
+                        ).denyAll()
+
+                        // AUTHENTICATED CUSTOMER RESERVATIONS
+
+                        .requestMatchers(
+                                "/api/customer/reservations",
+                                "/api/customer/reservations/**"
+                        ).hasRole("CUSTOMER")
+
+                        // PUBLIC MENU
 
                         .requestMatchers(
                                 HttpMethod.GET,
                                 "/api/menu/**"
                         ).permitAll()
 
-                        // Deny other public menu operations
-
                         .requestMatchers(
                                 "/api/menu/**"
                         ).denyAll()
 
-                        // Customer profile
+                        // CUSTOMER PROFILE
 
                         .requestMatchers(
                                 HttpMethod.PUT,
                                 "/api/users/me"
                         ).hasRole("CUSTOMER")
 
-                        // Admin endpoints
+                        // ADMIN ENDPOINTS
 
                         .requestMatchers(
                                 "/api/admin/**"
                         ).hasRole("ADMIN")
 
-                        // Common staff endpoints
+                        // STAFF RESERVATION ENDPOINTS
+
+                        .requestMatchers(
+                                "/api/staff/reservations",
+                                "/api/staff/reservations/**"
+                        ).hasAnyRole(
+                                "ADMIN",
+                                "CASHIER",
+                                "WAITER"
+                        )
+
+                        // COMMON STAFF ENDPOINTS
 
                         .requestMatchers(
                                 "/api/staff/**"
@@ -219,21 +242,30 @@ public class SecurityConfig {
                                 "WAITER"
                         )
 
-                        // Staff endpoints
+                        // ROLE-SPECIFIC STAFF ENDPOINTS
 
                         .requestMatchers(
                                 "/api/cashier/**"
-                        ).hasAnyRole("CASHIER", "ADMIN")
+                        ).hasAnyRole(
+                                "CASHIER",
+                                "ADMIN"
+                        )
 
                         .requestMatchers(
                                 "/api/barista/**"
-                        ).hasAnyRole("BARISTA", "ADMIN")
+                        ).hasAnyRole(
+                                "BARISTA",
+                                "ADMIN"
+                        )
 
                         .requestMatchers(
                                 "/api/waiter/**"
-                        ).hasAnyRole("WAITER", "ADMIN")
+                        ).hasAnyRole(
+                                "WAITER",
+                                "ADMIN"
+                        )
 
-                        // Existing authenticated user endpoints
+                        // OTHER AUTHENTICATED ENDPOINTS
 
                         .anyRequest().hasAnyRole(
                                 "CUSTOMER",
