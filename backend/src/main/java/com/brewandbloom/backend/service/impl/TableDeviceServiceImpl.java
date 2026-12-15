@@ -19,6 +19,7 @@ import com.brewandbloom.backend.repository.TableSessionRepository;
 import com.brewandbloom.backend.repository.UserRepository;
 import com.brewandbloom.backend.security.DevicePrincipal;
 import com.brewandbloom.backend.service.TableDeviceService;
+import com.brewandbloom.backend.service.TableReservationGuardService;
 import com.brewandbloom.backend.util.DeviceCredentialUtil;
 
 import lombok.RequiredArgsConstructor;
@@ -48,6 +49,8 @@ public class TableDeviceServiceImpl
     private final TableSessionRepository sessionRepository;
 
     private final UserRepository userRepository;
+
+    private final TableReservationGuardService reservationGuard;
 
     private static final long PAIRING_EXPIRATION_SECONDS = 300;
 
@@ -303,6 +306,10 @@ public class TableDeviceServiceImpl
         }
 
         validateNoOpenSession(table.getId());
+
+        reservationGuard.validateDeviceRevocation(
+                table.getId()
+        );
 
         Instant now = Instant.now();
 
