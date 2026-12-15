@@ -83,6 +83,7 @@ export default function ReassignTableModal({
         table.id !== reservation.tableId &&
         table.active &&
         table.operationalStatus === "OPERATIONAL" &&
+        table.deviceAssigned &&
         table.seatingCapacity >= reservation.guestCount
     )
     .sort(

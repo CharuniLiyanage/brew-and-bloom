@@ -6,6 +6,8 @@ import {
   ArrowLeftRight,
   CalendarDays,
   Users,
+  LogIn,
+  UserX,
 } from "lucide-react";
 
 import {
@@ -32,8 +34,6 @@ export default function ReservationTable({
   return (
     <section className="min-w-0 overflow-hidden rounded-2xl border border-border bg-soft-white shadow-soft">
 
-      {/* Table Header */}
-
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-5">
         <div>
           <h2 className="text-base font-semibold text-espresso">
@@ -51,8 +51,6 @@ export default function ReservationTable({
           </span>
         )}
       </div>
-
-      {/* Loading State */}
 
       {loading ? (
         <LoadingState />
@@ -90,31 +88,43 @@ export default function ReservationTable({
             <tbody className="divide-y divide-border/70">
 
               {reservations.map((reservation) => {
+                const now = Date.now();
+
                 const pending =
                   reservation.status === "PENDING";
 
                 const confirmed =
                   reservation.status === "CONFIRMED";
 
-                const future =
-                  new Date(reservation.startAt).getTime() >
-                  Date.now();
+                const startTime =
+                  new Date(reservation.startAt).getTime();
+
+                const endTime =
+                  new Date(reservation.endAt).getTime();
+
+                const future = startTime > now;
 
                 const unexpired =
-                  new Date(reservation.expiresAt).getTime() >
-                  Date.now();
+                  new Date(reservation.expiresAt).getTime() > now;
 
                 const actionable =
                   future &&
                   (confirmed || (pending && unexpired));
+
+                const canCheckIn =
+                  confirmed &&
+                  now >= startTime &&
+                  now < endTime;
+
+                const canMarkNoShow =
+                  confirmed &&
+                  now >= startTime;
 
                 return (
                   <tr
                     key={reservation.id}
                     className="transition-colors hover:bg-cream/30"
                   >
-
-                    {/* Reservation Reference */}
 
                     <td className="px-5 py-5">
                       <p className="max-w-[170px] break-all text-xs font-semibold text-coffee">
@@ -129,8 +139,6 @@ export default function ReservationTable({
                       </p>
                     </td>
 
-                    {/* Customer */}
-
                     <td className="px-5 py-5">
                       <p className="font-medium text-espresso">
                         {reservation.customerName}
@@ -144,8 +152,6 @@ export default function ReservationTable({
                         {reservation.customerPhone}
                       </p>
                     </td>
-
-                    {/* Date and Time */}
 
                     <td className="whitespace-nowrap px-5 py-5">
                       <div className="flex items-center gap-2">
@@ -169,8 +175,6 @@ export default function ReservationTable({
                       </p>
                     </td>
 
-                    {/* Guest Count */}
-
                     <td className="px-5 py-5">
                       <div className="flex items-center gap-2 text-coffee">
                         <Users size={16} />
@@ -180,8 +184,6 @@ export default function ReservationTable({
                         </span>
                       </div>
                     </td>
-
-                    {/* Assigned Table */}
 
                     <td className="px-5 py-5">
                       <span className="inline-flex whitespace-nowrap rounded-lg bg-cream px-3 py-2 text-xs font-semibold text-coffee">
@@ -193,15 +195,11 @@ export default function ReservationTable({
                       </p>
                     </td>
 
-                    {/* Status */}
-
                     <td className="px-5 py-5">
                       <ReservationStatusBadge
                         status={reservation.status}
                       />
                     </td>
-
-                    {/* Management Actions */}
 
                     <td className="px-5 py-5">
                       <div className="flex min-w-[200px] flex-wrap gap-2">
@@ -271,6 +269,37 @@ export default function ReservationTable({
                               Cancel
                             </ActionButton>
                           </>
+                        )}
+
+                        {canCheckIn && (
+                          <ActionButton
+                            icon={LogIn}
+                            disabled={disabled}
+                            onClick={() =>
+                              onDecision(
+                                reservation,
+                                "checkIn"
+                              )
+                            }
+                          >
+                            Check In
+                          </ActionButton>
+                        )}
+
+                        {canMarkNoShow && (
+                          <ActionButton
+                            icon={UserX}
+                            danger
+                            disabled={disabled}
+                            onClick={() =>
+                              onDecision(
+                                reservation,
+                                "noShow"
+                              )
+                            }
+                          >
+                            No Show
+                          </ActionButton>
                         )}
 
                       </div>

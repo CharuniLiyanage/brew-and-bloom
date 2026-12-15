@@ -30,6 +30,8 @@ import ReassignTableModal from "../../components/admin/reservations/ReassignTabl
 import ReservationSettingsModal from "../../components/admin/reservations/ReservationSettingsModal";
 
 import adminReservationService from "../../services/adminReservationService";
+import useReservationPolling from "../../hooks/useReservationPolling";
+import { BellRing, Wifi, WifiOff } from "lucide-react";
 
 import {
   getCafeToday,
@@ -41,6 +43,8 @@ const SUCCESS_MESSAGES = {
   reject: "Reservation rejected successfully.",
   cancel: "Reservation cancelled successfully.",
   reassign: "Table reassigned successfully.",
+  checkIn: "Customer checked in successfully. Table session activated.",
+  noShow: "Reservation marked as No Show successfully.",
 };
 
 export default function AdminReservationsPage() {
@@ -69,6 +73,9 @@ export default function AdminReservationsPage() {
   const [modalError, setModalError] = useState("");
   const [success, setSuccess] = useState("");
   const [needsRefresh, setNeedsRefresh] = useState(false);
+  const [liveError, setLiveError] = useState("");
+  const [lastUpdated, setLastUpdated] = useState(null);
+  const [newReservationCount, setNewReservationCount] = useState(0);
 
   /* ========================================
      MODALS
@@ -87,54 +94,114 @@ export default function AdminReservationsPage() {
   const detailsRequestRef = useRef(null);
   const mutationRef = useRef(false);
   const mountedRef = useRef(false);
+  const knownPendingIdsRef = useRef(null);
 
   /* ========================================
      LOAD RESERVATIONS AND STATISTICS
   ======================================== */
 
-  const loadReservations = useCallback(async () => {
+  const loadReservations = useCallback(async (options = {}) => {
+    const silent = options.silent === true;
+
+    if (silent && (
+      requestRef.current ||
+      mutationRef.current
+    )) {
+      return;
+    }
+
     requestRef.current?.abort();
 
     const controller = new AbortController();
-
     requestRef.current = controller;
 
-    setLoading(true);
-    setError("");
+    if (!silent) {
+      setLoading(true);
+      setError("");
+    }
 
     try {
-      const [reservationData, summaryData] =
-        await Promise.all([
-          adminReservationService.getReservations({
-            date,
-            status,
-            signal: controller.signal,
-          }),
+      const reservationsPromise =
+        adminReservationService.getReservations({
+          date,
+          status,
+          signal: controller.signal,
+        });
 
-          adminReservationService.getSummary(
-            date,
-            {
+      const pendingPromise =
+        !date && status === "ALL"
+          ? reservationsPromise
+          : adminReservationService.getReservations({
+              status: "PENDING",
               signal: controller.signal,
-            }
-          ),
-        ]);
+            });
+
+      const [
+        reservationData,
+        summaryData,
+        pendingData,
+      ] = await Promise.all([
+        reservationsPromise,
+        adminReservationService.getSummary(date, {
+          signal: controller.signal,
+        }),
+        pendingPromise,
+      ]);
 
       if (
         !Array.isArray(reservationData) ||
+        !Array.isArray(pendingData) ||
         !summaryData
       ) {
-        throw new Error(
-          "Invalid reservation response."
-        );
+        throw new Error("Invalid reservation response.");
       }
 
-      if (!controller.signal.aborted) {
-        setReservations(reservationData);
-        setSummary(summaryData);
-        setNeedsRefresh(false);
+      if (
+        controller.signal.aborted ||
+        !mountedRef.current
+      ) {
+        return;
       }
+
+      const pendingIds = new Set(
+        pendingData
+          .filter(item => item.status === "PENDING")
+          .map(item => item.id)
+      );
+
+      if (knownPendingIdsRef.current !== null) {
+        const newCount = [...pendingIds].filter(
+          id => !knownPendingIdsRef.current.has(id)
+        ).length;
+
+        if (newCount > 0) {
+          setNewReservationCount(
+            previous => previous + newCount
+          );
+        }
+      }
+
+      knownPendingIdsRef.current = pendingIds;
+
+      setReservations(reservationData);
+      setSummary(summaryData);
+      setNeedsRefresh(false);
+      setLiveError("");
+      setLastUpdated(new Date());
+
     } catch (err) {
-      if (!controller.signal.aborted) {
+      if (
+        controller.signal.aborted ||
+        !mountedRef.current
+      ) {
+        return;
+      }
+
+      if (silent) {
+        setLiveError(
+          "Live updates temporarily unavailable. Retrying automatically."
+        );
+      } else {
         setError(
           getReservationError(
             err,
@@ -147,8 +214,12 @@ export default function AdminReservationsPage() {
         setNeedsRefresh(true);
       }
     } finally {
-      if (!controller.signal.aborted) {
-        setLoading(false);
+      if (requestRef.current === controller) {
+        requestRef.current = null;
+
+        if (mountedRef.current && !silent) {
+          setLoading(false);
+        }
       }
     }
   }, [date, status]);
@@ -341,6 +412,8 @@ export default function AdminReservationsPage() {
 
     mutationRef.current = true;
 
+    requestRef.current?.abort();
+
     setBusy(true);
     setModalError("");
     setError("");
@@ -423,6 +496,16 @@ export default function AdminReservationsPage() {
           reservation.id,
           payload
         ),
+
+      checkIn: () =>
+        adminReservationService.checkInReservation(
+          reservation.id
+        ),
+
+      noShow: () =>
+        adminReservationService.markNoShow(
+          reservation.id
+        ),
     };
 
     const request = actions[action];
@@ -467,6 +550,22 @@ export default function AdminReservationsPage() {
     loadReservations();
   }
 
+  const pollingEnabled = !(
+    loading ||
+    busy ||
+    needsRefresh ||
+    details ||
+    decision ||
+    reassign ||
+    settingsOpen
+  );
+
+  useReservationPolling({
+    onRefresh: () => loadReservations({ silent: true }),
+    enabled: pollingEnabled,
+    interval: 5000,
+  });
+
   const controlsDisabled =
     loading || busy || needsRefresh;
 
@@ -505,6 +604,102 @@ export default function AdminReservationsPage() {
           Refresh
         </button>
       </AdminPageHeader>
+
+      {/* LIVE UPDATE STATUS */}
+
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-soft-white px-4 py-3">
+
+        <div className={`flex items-center gap-2 text-xs font-semibold ${
+          liveError || needsRefresh
+            ? "text-warning"
+            : pollingEnabled
+              ? "text-success"
+              : "text-muted"
+        }`}>
+
+          {liveError || needsRefresh ? (
+            <WifiOff size={16} />
+          ) : (
+            <Wifi size={16} />
+          )}
+
+          {needsRefresh
+            ? "Manual refresh required"
+            : liveError
+              ? "Connection interrupted"
+              : pollingEnabled
+                ? "Live updates enabled"
+                : "Live updates paused"}
+        </div>
+
+        <p className="text-xs text-muted">
+          {lastUpdated
+            ? `Last updated: ${lastUpdated.toLocaleTimeString("en-LK", {
+                timeZone: "Asia/Colombo",
+              })}`
+            : "Waiting for reservation data"}
+        </p>
+
+      </div>
+
+      {liveError && !needsRefresh && (
+        <div
+          role="status"
+          className="rounded-xl border border-warning/20 bg-warning/5 p-4 text-sm text-warning"
+        >
+          {liveError}
+        </div>
+      )}
+
+      {/* NEW RESERVATION NOTIFICATION */}
+
+      {newReservationCount > 0 && (
+        <div
+          role="status"
+          className="flex items-start gap-3 rounded-2xl border border-caramel/30 bg-cream p-4"
+        >
+
+          <div className="rounded-xl bg-caramel/15 p-3 text-coffee">
+            <BellRing size={22} />
+          </div>
+
+          <div className="min-w-0 flex-1">
+
+            <h3 className="text-sm font-semibold text-espresso">
+              New reservation received
+            </h3>
+
+            <p className="mt-1 text-xs text-muted">
+              {newReservationCount} new pending reservation(s) detected.
+            </p>
+
+            <button
+              type="button"
+              disabled={loading || busy || needsRefresh}
+              onClick={() => {
+                setDate("");
+                setStatus("PENDING");
+                setSearch("");
+                setNewReservationCount(0);
+              }}
+              className="mt-3 text-xs font-semibold text-coffee underline disabled:opacity-50"
+            >
+              View pending reservations
+            </button>
+
+          </div>
+
+          <button
+            type="button"
+            aria-label="Dismiss reservation notification"
+            onClick={() => setNewReservationCount(0)}
+            className="text-muted hover:text-coffee"
+          >
+            <X size={18} />
+          </button>
+
+        </div>
+      )}
 
       {/* SUCCESS MESSAGE */}
 

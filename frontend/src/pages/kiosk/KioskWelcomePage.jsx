@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import {
@@ -48,6 +48,16 @@ export default function KioskWelcomePage() {
 
   const [confirmCancel, setConfirmCancel] =
     useState(false);
+
+  // Close outdated dialogs when session state changes.
+
+  useEffect(() => {
+    if (session?.open) {
+      setGuestModalOpen(false);
+    } else {
+      setConfirmCancel(false);
+    }
+  }, [session?.id, session?.open]);
 
   if (!device) return null;
 
@@ -585,10 +595,11 @@ export default function KioskWelcomePage() {
             <p className="mt-3 text-sm
                           leading-relaxed text-muted">
 
-              Your current session will be cancelled,
-              all items in your table cart will be
-              removed, and the table will become
-              available again.
+              Your current session will be cancelled
+              and all items in your table cart will be
+              removed. If this session is linked to a
+              reservation, that reservation will also
+              be cancelled.
 
             </p>
 

@@ -1,12 +1,9 @@
 import api from "./api";
 
 const BASE_PATH = "/admin/reservations";
+const STAFF_PATH = "/staff/reservations";
 
 export const adminReservationService = {
-  /* ========================================
-     RESERVATION MANAGEMENT
-  ======================================== */
-
   async getReservations({
     date,
     status,
@@ -42,10 +39,6 @@ export const adminReservationService = {
     return response.data;
   },
 
-  /* ========================================
-     RESERVATION STATISTICS
-  ======================================== */
-
   async getSummary(date, config = {}) {
     const response = await api.get(
       `${BASE_PATH}/summary`,
@@ -57,10 +50,6 @@ export const adminReservationService = {
 
     return response.data;
   },
-
-  /* ========================================
-     CONFIRM RESERVATION
-  ======================================== */
 
   async confirmReservation(
     reservationId,
@@ -74,10 +63,6 @@ export const adminReservationService = {
     return response.data;
   },
 
-  /* ========================================
-     REJECT RESERVATION
-  ======================================== */
-
   async rejectReservation(
     reservationId,
     payload = {}
@@ -89,10 +74,6 @@ export const adminReservationService = {
 
     return response.data;
   },
-
-  /* ========================================
-     CANCEL RESERVATION
-  ======================================== */
 
   async cancelReservation(
     reservationId,
@@ -106,10 +87,6 @@ export const adminReservationService = {
     return response.data;
   },
 
-  /* ========================================
-     REASSIGN TABLE
-  ======================================== */
-
   async reassignReservation(
     reservationId,
     payload
@@ -117,6 +94,30 @@ export const adminReservationService = {
     const response = await api.patch(
       `${BASE_PATH}/${reservationId}/reassign`,
       payload
+    );
+
+    return response.data;
+  },
+
+  /* ========================================
+     CUSTOMER CHECK-IN
+  ======================================== */
+
+  async checkInReservation(reservationId) {
+    const response = await api.patch(
+      `${STAFF_PATH}/${reservationId}/check-in`
+    );
+
+    return response.data;
+  },
+
+  /* ========================================
+     MARK AS NO-SHOW
+  ======================================== */
+
+  async markNoShow(reservationId) {
+    const response = await api.patch(
+      `${STAFF_PATH}/${reservationId}/no-show`
     );
 
     return response.data;

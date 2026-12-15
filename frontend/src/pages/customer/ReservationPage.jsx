@@ -431,7 +431,7 @@ export default function ReservationPage() {
           className="absolute inset-0 -z-20 bg-cover bg-center"
           style={{
             backgroundImage:
-              "url('/images/reservation-bg.jpg')",
+              `url("${import.meta.env.BASE_URL}images/reservation-bg.jpg")`,
           }}
         />
 
@@ -501,7 +501,7 @@ export default function ReservationPage() {
                 {settings
                   ? `${formatTimeSlot(
                       settings.openingTime
-                    )} – ${formatTimeSlot(
+                    )} â€“ ${formatTimeSlot(
                       settings.closingTime
                     )}`
                   : "Loading hours..."}
