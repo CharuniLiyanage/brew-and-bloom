@@ -35,6 +35,7 @@ import com.brewandbloom.backend.service.PaymentResponseMapper;
 import com.brewandbloom.backend.service.StaffPaymentService;
 import com.brewandbloom.backend.service.ReservationLifecycleService;
 
+import com.brewandbloom.backend.service.loyalty.LoyaltyService;
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.security.access.AccessDeniedException;
@@ -91,6 +92,7 @@ public class StaffPaymentServiceImpl
     private final BillResponseMapper billResponseMapper;
 
     private final ReservationLifecycleService reservationLifecycleService;
+    private final LoyaltyService loyaltyService;
 
     private static final ZoneId CAFE_ZONE =
             ZoneId.of("Asia/Colombo");
@@ -351,6 +353,7 @@ public class StaffPaymentServiceImpl
         bill.setPaidAt(now);
 
         billRepository.saveAndFlush(bill);
+        loyaltyService.earnForPaidBill(bill);
 
         // ======================================
         // COMPLETE ALL BILLABLE ORDERS

@@ -21,6 +21,7 @@ import com.brewandbloom.backend.repository.TableDeviceRepository;
 import com.brewandbloom.backend.service.StaffOrderService;
 import com.brewandbloom.backend.service.OrderResponseMapper;
 
+import com.brewandbloom.backend.service.inventory.InventoryOrderService;
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.security.access.AccessDeniedException;
@@ -44,6 +45,7 @@ import java.util.UUID;
 public class StaffOrderServiceImpl
         implements StaffOrderService {
 
+    private final InventoryOrderService inventoryOrderService;
     private final OrderRepository orderRepository;
 
     private final CafeTableRepository tableRepository;
@@ -236,6 +238,7 @@ public class StaffOrderServiceImpl
             );
         }
 
+        inventoryOrderService.restoreForCancelledOrder(order);
         order.setStatus(OrderStatus.CANCELLED);
 
         order.setCancellationReason(reason);
