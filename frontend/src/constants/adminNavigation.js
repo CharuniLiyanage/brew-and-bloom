@@ -102,7 +102,7 @@ export const adminNavigation = [
         label: "Users & Staff",
         path: "/admin/users",
         icon: Users,
-        available: false,
+        available: true,
       },
       {
         label: "Reviews",
@@ -120,7 +120,7 @@ export const adminNavigation = [
         label: "Settings",
         path: "/admin/settings",
         icon: Settings,
-        available: false,
+        available: true,
       },
     ],
   },

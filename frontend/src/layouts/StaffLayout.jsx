@@ -135,10 +135,6 @@ export default function StaffLayout() {
               </NavLink>
             )}
 
-            {["ADMIN", "CASHIER"].includes(user?.role) && (
-              <NavLink to="/staff/loyalty" className={navClass}>Reward redemption</NavLink>
-            )}
-
             {user?.role === "ADMIN" && (
               <NavLink
                 to="/admin"
