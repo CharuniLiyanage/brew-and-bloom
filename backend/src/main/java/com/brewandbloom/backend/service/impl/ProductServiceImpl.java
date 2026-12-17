@@ -19,7 +19,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 @Service
@@ -184,11 +186,10 @@ public class ProductServiceImpl implements ProductService {
     @Override
     public List<ProductResponse> getAllProducts() {
 
-        return productRepository
-                .findAllByOrderByNameAsc()
-                .stream()
-                .map(this::mapToResponse)
-                .toList();
+        return mapProducts(
+                productRepository
+                        .findAllByOrderByNameAsc()
+        );
     }
 
     // ==========================================
@@ -202,13 +203,12 @@ public class ProductServiceImpl implements ProductService {
 
         findCategoryById(categoryId);
 
-        return productRepository
-                .findByCategory_IdOrderByNameAsc(
-                        categoryId
-                )
-                .stream()
-                .map(this::mapToResponse)
-                .toList();
+        return mapProducts(
+                productRepository
+                        .findByCategory_IdOrderByNameAsc(
+                                categoryId
+                        )
+        );
     }
 
     // ==========================================
@@ -218,11 +218,10 @@ public class ProductServiceImpl implements ProductService {
     @Override
     public List<ProductResponse> getActiveProducts() {
 
-        return productRepository
-                .findByActiveTrueAndCategory_ActiveTrueOrderByNameAsc()
-                .stream()
-                .map(this::mapToResponse)
-                .toList();
+        return mapProducts(
+                productRepository
+                        .findByActiveTrueAndCategory_ActiveTrueOrderByNameAsc()
+        );
     }
 
     // ==========================================
@@ -242,13 +241,12 @@ public class ProductServiceImpl implements ProductService {
                         )
                 );
 
-        return productRepository
-                .findByCategory_SlugAndActiveTrueAndCategory_ActiveTrueOrderByNameAsc(
-                        categorySlug
-                )
-                .stream()
-                .map(this::mapToResponse)
-                .toList();
+        return mapProducts(
+                productRepository
+                        .findByCategory_SlugAndActiveTrueAndCategory_ActiveTrueOrderByNameAsc(
+                                categorySlug
+                        )
+        );
     }
 
     // ==========================================
@@ -258,11 +256,10 @@ public class ProductServiceImpl implements ProductService {
     @Override
     public List<ProductResponse> getAvailableProducts() {
 
-        return productRepository
-                .findByActiveTrueAndAvailableTrueAndCategory_ActiveTrueOrderByNameAsc()
-                .stream()
-                .map(this::mapToResponse)
-                .toList();
+        return mapProducts(
+                productRepository
+                        .findByActiveTrueAndAvailableTrueAndCategory_ActiveTrueOrderByNameAsc()
+        );
     }
 
     // ==========================================
@@ -272,11 +269,10 @@ public class ProductServiceImpl implements ProductService {
     @Override
     public List<ProductResponse> getFeaturedProducts() {
 
-        return productRepository
-                .findByFeaturedTrueAndActiveTrueAndAvailableTrueAndCategory_ActiveTrueOrderByNameAsc()
-                .stream()
-                .map(this::mapToResponse)
-                .toList();
+        return mapProducts(
+                productRepository
+                        .findByFeaturedTrueAndActiveTrueAndAvailableTrueAndCategory_ActiveTrueOrderByNameAsc()
+        );
     }
 
     // ==========================================
@@ -301,13 +297,12 @@ public class ProductServiceImpl implements ProductService {
             );
         }
 
-        return productRepository
-                .findByActiveTrueAndCategory_ActiveTrueAndNameContainingIgnoreCaseOrderByNameAsc(
-                        searchTerm
-                )
-                .stream()
-                .map(this::mapToResponse)
-                .toList();
+        return mapProducts(
+                productRepository
+                        .findByActiveTrueAndCategory_ActiveTrueAndNameContainingIgnoreCaseOrderByNameAsc(
+                                searchTerm
+                        )
+        );
     }
 
     // ==========================================
@@ -489,6 +484,33 @@ public class ProductServiceImpl implements ProductService {
     // ENTITY TO DTO MAPPING
     // ==========================================
 
+    private List<ProductResponse> mapProducts(List<Product> products) {
+        if (products.isEmpty()) {
+            return List.of();
+        }
+
+        List<UUID> productIds = products.stream()
+                .map(Product::getId)
+                .toList();
+
+        Set<UUID> idsWithSizes = new HashSet<>(
+                productSizeRepository.findProductIdsWithSizes(productIds)
+        );
+
+        Set<UUID> idsWithActiveGroups = new HashSet<>(
+                productCustomizationGroupRepository
+                        .findProductIdsWithActiveGroups(productIds)
+        );
+
+        return products.stream()
+                .map(product -> mapToResponse(
+                        product,
+                        idsWithSizes.contains(product.getId()),
+                        idsWithActiveGroups.contains(product.getId())
+                ))
+                .toList();
+    }
+
     private ProductResponse mapToResponse(
             Product product
     ) {
@@ -505,6 +527,14 @@ public class ProductServiceImpl implements ProductService {
                                 product.getId()
                         ) > 0;
 
+        return mapToResponse(product, hasSizes, customizable);
+    }
+
+    private ProductResponse mapToResponse(
+            Product product,
+            boolean hasSizes,
+            boolean customizable
+    ) {
         return ProductResponse.builder()
                 .id(product.getId())
                 .categoryId(

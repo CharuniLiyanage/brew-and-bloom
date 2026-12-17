@@ -64,6 +64,9 @@ public class CustomizationOption {
     @Column(name = "is_active", nullable = false)
     private boolean active = true;
 
+    @Column(name = "inventory_tracking_enabled", nullable = false)
+    private boolean inventoryTrackingEnabled = false;
+
     @Column(name = "display_order", nullable = false)
     private Integer displayOrder = 0;
 

@@ -20,6 +20,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 import java.util.UUID;
 
 @Service
@@ -139,11 +141,10 @@ public class CustomizationGroupServiceImpl
     @Override
     public List<CustomizationGroupResponse> getAllGroups() {
 
-        return customizationGroupRepository
-                .findAllByOrderByDisplayOrderAscNameAsc()
-                .stream()
-                .map(this::mapToResponse)
-                .toList();
+        return mapGroups(
+                customizationGroupRepository
+                        .findAllByOrderByDisplayOrderAscNameAsc()
+        );
     }
 
     // GET ACTIVE GROUPS
@@ -151,11 +152,10 @@ public class CustomizationGroupServiceImpl
     @Override
     public List<CustomizationGroupResponse> getActiveGroups() {
 
-        return customizationGroupRepository
-                .findByActiveTrueOrderByDisplayOrderAscNameAsc()
-                .stream()
-                .map(this::mapToResponse)
-                .toList();
+        return mapGroups(
+                customizationGroupRepository
+                        .findByActiveTrueOrderByDisplayOrderAscNameAsc()
+        );
     }
 
     // GET INACTIVE GROUPS
@@ -163,11 +163,10 @@ public class CustomizationGroupServiceImpl
     @Override
     public List<CustomizationGroupResponse> getInactiveGroups() {
 
-        return customizationGroupRepository
-                .findByActiveFalseOrderByDisplayOrderAscNameAsc()
-                .stream()
-                .map(this::mapToResponse)
-                .toList();
+        return mapGroups(
+                customizationGroupRepository
+                        .findByActiveFalseOrderByDisplayOrderAscNameAsc()
+        );
     }
 
     // ACTIVATE GROUP
@@ -282,6 +281,33 @@ public class CustomizationGroupServiceImpl
         );
 
         group.setActive(request.getActive());
+    }
+
+    private List<CustomizationGroupResponse> mapGroups(
+            List<CustomizationGroup> groups
+    ) {
+        if (groups.isEmpty()) {
+            return List.of();
+        }
+
+        List<UUID> groupIds = groups.stream()
+                .map(CustomizationGroup::getId)
+                .toList();
+
+        Map<UUID, List<CustomizationOption>> optionsByGroup =
+                customizationOptionRepository
+                        .findByCustomizationGroup_IdInOrderByDisplayOrderAscNameAsc(groupIds)
+                        .stream()
+                        .collect(Collectors.groupingBy(
+                                option -> option.getCustomizationGroup().getId()
+                        ));
+
+        return groups.stream()
+                .map(group -> MenuMapper.toGroupResponse(
+                        group,
+                        optionsByGroup.getOrDefault(group.getId(), List.of())
+                ))
+                .toList();
     }
 
     private CustomizationGroupResponse mapToResponse(

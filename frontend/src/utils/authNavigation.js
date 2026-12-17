@@ -11,6 +11,7 @@ const CUSTOMER_RETURN_PATHS = new Set([
   "/menu",
   "/profile",
   "/reservations",
+  "/my-reservations",
   "/about",
   "/contact",
 ]);

@@ -1,88 +1,125 @@
-import KioskPaymentSuccessPage from "../pages/kiosk/KioskPaymentSuccessPage";
-import StaffOrdersPage from "../pages/staff/StaffOrdersPage";
-import StaffBillsPage from "../pages/staff/StaffBillsPage";
+import { lazy, Suspense } from "react";
 
-import KioskBillPage from "../pages/kiosk/KioskBillPage";
-import KioskOrdersPage from "../pages/kiosk/KioskOrdersPage";
 import {
   Routes,
   Route,
   Navigate,
 } from "react-router-dom";
 
-// Layouts
-
 import PublicLayout from "../layouts/PublicLayout";
-import AuthLayout from "../layouts/AuthLayout";
-import AdminLayout from "../layouts/AdminLayout";
-import StaffLayout from "../layouts/StaffLayout";
-import KioskLayout from "../layouts/KioskLayout";
-import KioskExperienceLayout from "../layouts/KioskExperienceLayout";
-
-// Public Pages
-
 import HomePage from "../pages/public/HomePage";
-import DigitalReceiptPage from "../pages/public/DigitalReceiptPage";
-import MenuPage from "../pages/public/MenuPage";
-import NotFoundPage from "../pages/public/NotFoundPage";
-import UnauthorizedPage from "../pages/public/UnauthorizedPage";
-
-// Authentication
-
-import LoginPage from "../pages/auth/LoginPage";
-import RegisterPage from "../pages/auth/RegisterPage";
-
-// Customer Pages
-
-import ProfilePage from "../pages/customer/ProfilePage";
-
-// Admin Pages
-
-import AdminDashboardPage from "../pages/admin/AdminDashboardPage";
-import AdminReviewsPage from "../pages/admin/AdminReviewsPage";
-import AdminCategoriesPage from "../pages/admin/AdminCategoriesPage";
-import AdminProductsPage from "../pages/admin/AdminProductsPage";
-import AdminCustomizationPage from "../pages/admin/AdminCustomizationPage";
-import AdminTablesPage from "../pages/admin/AdminTablesPage";
-import AdminTableSessionsPage from "../pages/admin/AdminTableSessionsPage";
-
-// Kiosk Pages
-
-import DevicePairingPage from "../pages/kiosk/DevicePairingPage";
-import KioskWelcomePage from "../pages/kiosk/KioskWelcomePage";
-import KioskMenuPage from "../pages/kiosk/KioskMenuPage";
-import KioskCustomizePage from "../pages/kiosk/KioskCustomizePage";
-import KioskCartPage from "../pages/kiosk/KioskCartPage";
-
-// Common
-
 import PlaceholderPage from "../components/common/PlaceholderPage";
-
-// Route Guards
-
 import ProtectedRoute from "./ProtectedRoute";
 import GuestRoute from "./GuestRoute";
 import DeviceProtectedRoute from "../pages/kiosk/DeviceProtectedRoute";
 import KioskSessionProtectedRoute from "../pages/kiosk/KioskSessionProtectedRoute";
 
+// Layouts
+
+const AuthLayout = lazy(() => import("../layouts/AuthLayout"));
+const AdminLayout = lazy(() => import("../layouts/AdminLayout"));
+const StaffLayout = lazy(() => import("../layouts/StaffLayout"));
+const KioskLayout = lazy(() => import("../layouts/KioskLayout"));
+const KioskExperienceLayout = lazy(() => import("../layouts/KioskExperienceLayout"));
+
+// Public Pages
+
+const DigitalReceiptPage = lazy(() => import("../pages/public/DigitalReceiptPage"));
+const MenuPage = lazy(() => import("../pages/public/MenuPage"));
+const NotFoundPage = lazy(() => import("../pages/public/NotFoundPage"));
+const UnauthorizedPage = lazy(() => import("../pages/public/UnauthorizedPage"));
+
+// Authentication
+
+const LoginPage = lazy(() => import("../pages/auth/LoginPage"));
+const RegisterPage = lazy(() => import("../pages/auth/RegisterPage"));
+
+// Customer Pages
+
+const ProfilePage = lazy(() => import("../pages/customer/ProfilePage"));
+const ReservationPage = lazy(() => import("../pages/customer/ReservationPage"));
+const MyReservationsPage = lazy(() => import("../pages/customer/MyReservationsPage"));
+
+// Admin Pages
+
+const AdminDashboardPage = lazy(() => import("../pages/admin/AdminDashboardPage"));
+const AdminReviewsPage = lazy(() => import("../pages/admin/AdminReviewsPage"));
+const AdminCategoriesPage = lazy(() => import("../pages/admin/AdminCategoriesPage"));
+const AdminProductsPage = lazy(() => import("../pages/admin/AdminProductsPage"));
+const AdminCustomizationPage = lazy(() => import("../pages/admin/AdminCustomizationPage"));
+const AdminTablesPage = lazy(() => import("../pages/admin/AdminTablesPage"));
+const AdminTableSessionsPage = lazy(() => import("../pages/admin/AdminTableSessionsPage"));
+const AdminReservationsPage = lazy(() => import("../pages/admin/AdminReservationsPage"));
+
+// Staff Pages
+
+const StaffOrdersPage = lazy(() => import("../pages/staff/StaffOrdersPage"));
+const StaffBillsPage = lazy(() => import("../pages/staff/StaffBillsPage"));
+
+// Kiosk Pages
+
+const DevicePairingPage = lazy(() => import("../pages/kiosk/DevicePairingPage"));
+const KioskWelcomePage = lazy(() => import("../pages/kiosk/KioskWelcomePage"));
+const KioskMenuPage = lazy(() => import("../pages/kiosk/KioskMenuPage"));
+const KioskCustomizePage = lazy(() => import("../pages/kiosk/KioskCustomizePage"));
+const KioskCartPage = lazy(() => import("../pages/kiosk/KioskCartPage"));
+const KioskOrdersPage = lazy(() => import("../pages/kiosk/KioskOrdersPage"));
+const KioskBillPage = lazy(() => import("../pages/kiosk/KioskBillPage"));
+const KioskPaymentSuccessPage = lazy(() => import("../pages/kiosk/KioskPaymentSuccessPage"));
+
+
+// A boundary for each lazy route keeps the parent navigation, kiosk session
+// initializer and staff notification layout mounted while a child page loads.
+function RouteLoading() {
+  return (
+    <div
+      role="status"
+      className="flex min-h-[45vh] items-center justify-center gap-3 p-6 text-[#6F4E37]"
+    >
+      <span
+        aria-hidden="true"
+        className="h-6 w-6 animate-spin rounded-full border-2 border-current border-t-transparent"
+      />
+      <span className="text-sm font-medium">Loading...</span>
+    </div>
+  );
+}
+
+function LazyRoute({ component: Component }) {
+  return (
+    <Suspense fallback={<RouteLoading />}>
+      <Component />
+    </Suspense>
+  );
+}
+
 export default function AppRoutes() {
   return (
     <Routes>
-      {/* Standalone Digital Receipt */}
-      <Route path="receipt" element={<DigitalReceiptPage />} />
 
-      {/* Public Website */}
+      {/* ========================================
+          STANDALONE DIGITAL RECEIPT
+      ======================================== */}
+
+      <Route
+        path="receipt"
+        element={<LazyRoute component={DigitalReceiptPage} />}
+      />
+
+      {/* ========================================
+          PUBLIC WEBSITE
+      ======================================== */}
 
       <Route element={<PublicLayout />}>
-        <Route index element={<HomePage />} />
-
-        <Route path="menu" element={<MenuPage />} />
 
         <Route
-          path="reservations"
-          element={
-            <PlaceholderPage title="Reserve a Table" />
-          }
+          index
+          element={<HomePage />}
+        />
+
+        <Route
+          path="menu"
+          element={<LazyRoute component={MenuPage} />}
         />
 
         <Route
@@ -103,20 +140,28 @@ export default function AppRoutes() {
 
         <Route
           path="customize"
-          element={<Navigate to="/menu" replace />}
+          element={
+            <Navigate to="/menu" replace />
+          }
         />
 
         <Route
           path="cart"
-          element={<Navigate to="/menu" replace />}
+          element={
+            <Navigate to="/menu" replace />
+          }
         />
 
         <Route
           path="orders"
-          element={<Navigate to="/menu" replace />}
+          element={
+            <Navigate to="/menu" replace />
+          }
         />
 
-        {/* Customer Protected Pages */}
+        {/* ========================================
+            CUSTOMER PROTECTED PAGES
+        ======================================== */}
 
         <Route
           element={
@@ -125,68 +170,115 @@ export default function AppRoutes() {
             />
           }
         >
+
           <Route
             path="profile"
-            element={<ProfilePage />}
+            element={<LazyRoute component={ProfilePage} />}
           />
+
+          <Route
+            path="reservations"
+            element={<LazyRoute component={ReservationPage} />}
+          />
+
+          <Route
+            path="my-reservations"
+            element={<LazyRoute component={MyReservationsPage} />}
+          />
+
         </Route>
+
       </Route>
 
-      {/* Authentication */}
+      {/* ========================================
+          AUTHENTICATION
+      ======================================== */}
 
       <Route element={<GuestRoute />}>
-        <Route element={<AuthLayout />}>
+
+        <Route element={<LazyRoute component={AuthLayout} />}>
+
           <Route
             path="login"
-            element={<LoginPage />}
+            element={<LazyRoute component={LoginPage} />}
           />
 
           <Route
             path="register"
-            element={<RegisterPage />}
+            element={<LazyRoute component={RegisterPage} />}
           />
+
         </Route>
+
       </Route>
 
-      {/* Admin Portal */}
+      {/* ========================================
+          ADMIN PORTAL
+      ======================================== */}
 
       <Route
         element={
-          <ProtectedRoute allowedRoles={["ADMIN"]} />
+          <ProtectedRoute
+            allowedRoles={["ADMIN"]}
+          />
         }
       >
-        <Route path="admin" element={<AdminLayout />}>
-          <Route path="reviews" element={<AdminReviewsPage />} />
-          <Route path="orders" element={<StaffOrdersPage />} />
-          <Route path="bills" element={<StaffBillsPage />} />
+
+        <Route
+          path="admin"
+          element={<LazyRoute component={AdminLayout} />}
+        >
+
           <Route
             index
-            element={<AdminDashboardPage />}
+            element={<LazyRoute component={AdminDashboardPage} />}
+          />
+
+          <Route
+            path="reviews"
+            element={<LazyRoute component={AdminReviewsPage} />}
+          />
+
+          <Route
+            path="orders"
+            element={<LazyRoute component={StaffOrdersPage} />}
+          />
+
+          <Route
+            path="bills"
+            element={<LazyRoute component={StaffBillsPage} />}
           />
 
           <Route
             path="categories"
-            element={<AdminCategoriesPage />}
+            element={<LazyRoute component={AdminCategoriesPage} />}
           />
 
           <Route
             path="products"
-            element={<AdminProductsPage />}
+            element={<LazyRoute component={AdminProductsPage} />}
           />
 
           <Route
             path="customization"
-            element={<AdminCustomizationPage />}
+            element={<LazyRoute component={AdminCustomizationPage} />}
           />
 
           <Route
             path="tables"
-            element={<AdminTablesPage />}
+            element={<LazyRoute component={AdminTablesPage} />}
           />
 
           <Route
             path="table-sessions"
-            element={<AdminTableSessionsPage />}
+            element={<LazyRoute component={AdminTableSessionsPage} />}
+          />
+
+          {/* Reservation Management */}
+
+          <Route
+            path="reservations"
+            element={<LazyRoute component={AdminReservationsPage} />}
           />
 
           <Route
@@ -195,10 +287,14 @@ export default function AppRoutes() {
               <PlaceholderPage title="Coming Soon" />
             }
           />
+
         </Route>
+
       </Route>
 
-      {/* Staff Portal */}
+      {/* ========================================
+          STAFF PORTAL
+      ======================================== */}
 
       <Route
         element={
@@ -212,35 +308,69 @@ export default function AppRoutes() {
           />
         }
       >
-        <Route path="staff" element={<StaffLayout />}>
-          <Route index element={<Navigate to="orders" replace />} />
 
-          <Route path="orders" element={<StaffOrdersPage />} />
+        <Route
+          path="staff"
+          element={<LazyRoute component={StaffLayout} />}
+        >
+
+          <Route
+            index
+            element={
+              <Navigate to="orders" replace />
+            }
+          />
+
+          <Route
+            path="orders"
+            element={<LazyRoute component={StaffOrdersPage} />}
+          />
+
+          {/* Staff Billing */}
 
           <Route
             element={
               <ProtectedRoute
-                allowedRoles={["ADMIN", "CASHIER", "BARISTA", "WAITER"]}
+                allowedRoles={[
+                  "ADMIN",
+                  "CASHIER",
+                  "BARISTA",
+                  "WAITER",
+                ]}
               />
             }
           >
-            <Route path="bills" element={<StaffBillsPage />} />
+
+            <Route
+              path="bills"
+              element={<LazyRoute component={StaffBillsPage} />}
+            />
+
           </Route>
+
           {/* Cashier */}
 
           <Route
             element={
               <ProtectedRoute
-                allowedRoles={["CASHIER", "ADMIN"]}
+                allowedRoles={[
+                  "CASHIER",
+                  "ADMIN",
+                ]}
               />
             }
           >
+
             <Route
               path="cashier"
               element={
-                <Navigate to="/staff/orders" replace />
+                <Navigate
+                  to="/staff/orders"
+                  replace
+                />
               }
             />
+
           </Route>
 
           {/* Barista */}
@@ -248,16 +378,24 @@ export default function AppRoutes() {
           <Route
             element={
               <ProtectedRoute
-                allowedRoles={["BARISTA", "ADMIN"]}
+                allowedRoles={[
+                  "BARISTA",
+                  "ADMIN",
+                ]}
               />
             }
           >
+
             <Route
               path="barista"
               element={
-                <Navigate to="/staff/orders" replace />
+                <Navigate
+                  to="/staff/orders"
+                  replace
+                />
               }
             />
+
           </Route>
 
           {/* Waiter */}
@@ -265,39 +403,56 @@ export default function AppRoutes() {
           <Route
             element={
               <ProtectedRoute
-                allowedRoles={["WAITER", "ADMIN"]}
+                allowedRoles={[
+                  "WAITER",
+                  "ADMIN",
+                ]}
               />
             }
           >
+
             <Route
               path="waiter"
               element={
-                <Navigate to="/staff/orders" replace />
+                <Navigate
+                  to="/staff/orders"
+                  replace
+                />
               }
             />
+
           </Route>
+
         </Route>
+
       </Route>
 
-      {/* Smart Table Kiosk */}
+      {/* ========================================
+          SMART TABLE KIOSK
+      ======================================== */}
 
-      <Route path="kiosk" element={<KioskLayout />}>
+      <Route
+        path="kiosk"
+        element={<LazyRoute component={KioskLayout} />}
+      >
+
         <Route
           path="pair"
-          element={<DevicePairingPage />}
+          element={<LazyRoute component={DevicePairingPage} />}
         />
 
         {/* Authenticated Table Device */}
 
         <Route element={<DeviceProtectedRoute />}>
+
           <Route
             index
-            element={<KioskWelcomePage />}
+            element={<LazyRoute component={KioskWelcomePage} />}
           />
 
           <Route
             path="payment-success"
-            element={<KioskPaymentSuccessPage />}
+            element={<LazyRoute component={KioskPaymentSuccessPage} />}
           />
 
           {/* Active Table Session Required */}
@@ -305,53 +460,65 @@ export default function AppRoutes() {
           <Route
             element={<KioskSessionProtectedRoute />}
           >
-            <Route element={<KioskExperienceLayout />}>
+
+            <Route element={<LazyRoute component={KioskExperienceLayout} />}>
+
               <Route
                 path="menu"
-                element={<KioskMenuPage />}
+                element={<LazyRoute component={KioskMenuPage} />}
               />
 
               <Route
                 path="customize"
-                element={<KioskCustomizePage />}
+                element={<LazyRoute component={KioskCustomizePage} />}
               />
 
               <Route
                 path="cart"
-                element={<KioskCartPage />}
+                element={<LazyRoute component={KioskCartPage} />}
               />
 
               <Route
                 path="orders"
-                element={<KioskOrdersPage />}
+                element={<LazyRoute component={KioskOrdersPage} />}
               />
+
               <Route
                 path="bill"
-                element={<KioskBillPage />}
+                element={<LazyRoute component={KioskBillPage} />}
               />
+
             </Route>
+
           </Route>
+
         </Route>
 
         <Route
           path="*"
-          element={<NotFoundPage />}
+          element={<LazyRoute component={NotFoundPage} />}
         />
+
       </Route>
 
-      {/* Unauthorized */}
+      {/* ========================================
+          UNAUTHORIZED
+      ======================================== */}
 
       <Route
         path="unauthorized"
-        element={<UnauthorizedPage />}
+        element={<LazyRoute component={UnauthorizedPage} />}
       />
 
-      {/* Not Found */}
+      {/* ========================================
+          NOT FOUND
+      ======================================== */}
 
       <Route
         path="*"
-        element={<NotFoundPage />}
+        element={<LazyRoute component={NotFoundPage} />}
       />
+
     </Routes>
   );
 }

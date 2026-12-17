@@ -2,8 +2,11 @@ package com.brewandbloom.backend.repository;
 
 import com.brewandbloom.backend.entity.ProductSize;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -61,4 +64,12 @@ public interface ProductSizeRepository
     long countByProduct_Id(UUID productId);
 
     long countByProduct_IdAndAvailableTrue(UUID productId);
+
+    @Query("""
+            select distinct s.product.id from ProductSize s
+            where s.product.id in :productIds
+            """)
+    List<UUID> findProductIdsWithSizes(
+            @Param("productIds") Collection<UUID> productIds
+    );
 }

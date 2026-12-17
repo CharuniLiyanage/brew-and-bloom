@@ -331,10 +331,6 @@ export default function Navbar() {
 
         <div className="flex shrink-0 items-center gap-1 sm:gap-2">
 
-          {/* Shopping Cart with Dynamic Counter */}
-
-
-
           {/* ========================================
               DESKTOP ACCOUNT
           ======================================== */}
@@ -479,6 +475,20 @@ export default function Navbar() {
                               My Profile
                             </Link>
 
+                            {/* My Reservations */}
+
+                            <Link
+                              to="/my-reservations"
+                              onClick={closeMenus}
+                              className={dropdownLinkClass}
+                            >
+                              <CalendarDays
+                                size={18}
+                                className="text-coffee"
+                              />
+
+                              My Reservations
+                            </Link>
 
                           </>
                         )}
@@ -675,6 +685,17 @@ export default function Navbar() {
                           My Profile
                         </Link>
 
+                        {/* My Reservations */}
+
+                        <Link
+                          to="/my-reservations"
+                          onClick={closeMenus}
+                          className="btn-secondary w-full"
+                        >
+                          <CalendarDays size={18} />
+
+                          My Reservations
+                        </Link>
 
                       </>
                     )}

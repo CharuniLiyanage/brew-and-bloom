@@ -1,4 +1,4 @@
-
+﻿
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { motion, useReducedMotion } from "framer-motion";
@@ -408,10 +408,6 @@ export default function ProfilePage() {
 
   const upcomingLinks = [
     {
-      label: "My Reservations",
-      icon: CalendarDays,
-    },
-    {
       label: "Loyalty Rewards",
       icon: Gift,
     },
@@ -554,7 +550,21 @@ export default function ProfilePage() {
                   <ChevronRight size={15} />
                 </div>
 
+                <Link
+                  to="/my-reservations"
+                  className="flex items-center gap-3 rounded-xl px-3 py-3.5 text-sm text-cream transition-colors hover:bg-espresso/50"
+                >
+                  <CalendarDays
+                    size={18}
+                    className="text-caramel"
+                  />
 
+                  <span className="flex-1">
+                    My Reservations
+                  </span>
+
+                  <ChevronRight size={15} />
+                </Link>
 
                 {upcomingLinks.map(({ label, icon: Icon }) => (
                   <div

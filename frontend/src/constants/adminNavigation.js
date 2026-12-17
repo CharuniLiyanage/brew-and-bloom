@@ -72,7 +72,7 @@ export const adminNavigation = [
         label: "Reservations",
         path: "/admin/reservations",
         icon: CalendarDays,
-        available: false,
+        available: true,
       },
       {
         label: "Tables",

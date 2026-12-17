@@ -16,6 +16,7 @@ import com.brewandbloom.backend.repository.CafeTableRepository;
 import com.brewandbloom.backend.repository.TableDeviceRepository;
 import com.brewandbloom.backend.repository.TableSessionRepository;
 import com.brewandbloom.backend.service.CafeTableService;
+import com.brewandbloom.backend.service.TableReservationGuardService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -37,6 +38,8 @@ public class CafeTableServiceImpl implements CafeTableService {
     private final TableDeviceRepository tableDeviceRepository;
 
     private final TableSessionRepository tableSessionRepository;
+
+    private final TableReservationGuardService reservationGuard;
 
     private static final Set<TableSessionStatus> OPEN_STATUSES =
             EnumSet.of(
@@ -136,6 +139,14 @@ public class CafeTableServiceImpl implements CafeTableService {
             throw new BusinessRuleException(
                     "Table number, seating capacity and location "
                             + "cannot be changed during an active session"
+            );
+        }
+
+        if (capacityChanged) {
+
+            reservationGuard.validateCapacityChange(
+                    tableId,
+                    request.getSeatingCapacity()
             );
         }
 
@@ -261,6 +272,8 @@ public class CafeTableServiceImpl implements CafeTableService {
             return mapToResponse(table);
         }
 
+        reservationGuard.validateTableDeactivation(tableId);
+
         table.setActive(false);
 
         CafeTable updatedTable =
@@ -305,6 +318,11 @@ public class CafeTableServiceImpl implements CafeTableService {
         if (table.getOperationalStatus() == newStatus) {
 
             return mapToResponse(table);
+        }
+
+        if (maintenance) {
+
+            reservationGuard.validateTableMaintenance(tableId);
         }
 
         table.setOperationalStatus(newStatus);
@@ -445,7 +463,10 @@ public class CafeTableServiceImpl implements CafeTableService {
             return TableDisplayStatus.OCCUPIED;
         }
 
-        // Reservation integration will be added on Day 09.
+        if (reservationGuard.hasWalkInConflict(table.getId())) {
+
+            return TableDisplayStatus.RESERVED;
+        }
 
         return TableDisplayStatus.AVAILABLE;
     }

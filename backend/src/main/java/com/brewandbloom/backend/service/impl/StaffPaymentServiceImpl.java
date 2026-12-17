@@ -33,6 +33,7 @@ import com.brewandbloom.backend.repository.UserRepository;
 import com.brewandbloom.backend.service.BillResponseMapper;
 import com.brewandbloom.backend.service.PaymentResponseMapper;
 import com.brewandbloom.backend.service.StaffPaymentService;
+import com.brewandbloom.backend.service.ReservationLifecycleService;
 
 import lombok.RequiredArgsConstructor;
 
@@ -88,6 +89,8 @@ public class StaffPaymentServiceImpl
     private final PaymentResponseMapper paymentResponseMapper;
 
     private final BillResponseMapper billResponseMapper;
+
+    private final ReservationLifecycleService reservationLifecycleService;
 
     private static final ZoneId CAFE_ZONE =
             ZoneId.of("Asia/Colombo");
@@ -375,6 +378,13 @@ public class StaffPaymentServiceImpl
         session.setEndedAt(now);
 
         sessionRepository.saveAndFlush(session);
+
+        // Complete linked reservation in the same transaction.
+
+        reservationLifecycleService.completeReservation(
+                session,
+                now
+        );
 
         return buildConfirmation(
                 savedPayment,

@@ -25,6 +25,8 @@ import com.brewandbloom.backend.enums.BillStatus;
 
 import com.brewandbloom.backend.security.DevicePrincipal;
 import com.brewandbloom.backend.service.TableSessionService;
+import com.brewandbloom.backend.service.TableReservationGuardService;
+import com.brewandbloom.backend.service.ReservationLifecycleService;
 
 import lombok.RequiredArgsConstructor;
 
@@ -62,6 +64,10 @@ public class TableSessionServiceImpl
     private final BillRepository billRepository;
 
     private final CartServiceImpl cartOperations;
+
+    private final TableReservationGuardService reservationGuard;
+
+    private final ReservationLifecycleService reservationLifecycleService;
 
     private static final EnumSet<TableSessionStatus>
             OPEN_STATUSES = EnumSet.of(
@@ -123,6 +129,8 @@ public class TableSessionServiceImpl
 
             return mapSession(session);
         }
+
+        reservationGuard.validateWalkInSession(table.getId());
 
         TableSession session = new TableSession();
 
@@ -243,10 +251,19 @@ public class TableSessionServiceImpl
                 .findBySessionIdForUpdate(session.getId())
                 .ifPresent(cartOperations::clearCartContents);
 
+        Instant now = Instant.now();
+
         session.setStatus(TableSessionStatus.CANCELLED);
-        session.setEndedAt(Instant.now());
+        session.setEndedAt(now);
 
         sessionRepository.saveAndFlush(session);
+
+        // Cancel linked reservation in the same transaction.
+
+        reservationLifecycleService.cancelLinkedReservation(
+                session,
+                now
+        );
 
         return mapSession(session);
     }

@@ -89,6 +89,100 @@ export const useTableSessionStore = create((set, get) => ({
     }
   },
 
+  // Detect sessions created externally by reservation check-in.
+
+  async refreshIdleSession() {
+    const state = get();
+
+    const credential = getCredential();
+
+    const device = useDeviceStore.getState().device;
+
+    if (
+      !credential ||
+      !device?.id ||
+      !device.tableActive ||
+      device.operationalStatus !== "OPERATIONAL" ||
+      !state.initialized ||
+      state.isLoading ||
+      state.isStarting ||
+      state.isCancelling ||
+      state.needsRefresh ||
+      state.session?.open
+    ) {
+      return;
+    }
+
+    const version = requestVersion;
+
+    try {
+      const session =
+        await kioskSessionService.getCurrentSession(
+          credential
+        );
+
+      const current = get();
+
+      const currentDevice =
+        useDeviceStore.getState().device;
+
+      // Ignore stale polling responses.
+
+      if (
+        version !== requestVersion ||
+        credential !== getCredential() ||
+        currentDevice?.id !== device.id ||
+        current.isLoading ||
+        current.isStarting ||
+        current.isCancelling ||
+        current.needsRefresh ||
+        current.session?.open
+      ) {
+        return;
+      }
+
+      // No session has been created yet.
+
+      if (!session?.open) {
+        return;
+      }
+
+      // Verify that the session belongs to this table.
+
+      if (
+        session.deviceId !== currentDevice.id ||
+        session.tableId !== currentDevice.tableId ||
+        !currentDevice.tableActive ||
+        currentDevice.operationalStatus !== "OPERATIONAL" ||
+        !["ACTIVE", "BILL_REQUESTED"].includes(session.status)
+      ) {
+        return;
+      }
+
+      set({
+        session,
+        initialized: true,
+        needsRefresh: false,
+        error: "",
+      });
+
+    } catch (error) {
+      if (
+        version !== requestVersion ||
+        credential !== getCredential()
+      ) {
+        return;
+      }
+
+      if (error.response?.status === 401) {
+        useDeviceStore.getState().clearDevice();
+      }
+
+      // Temporary connection failures are retried
+      // during the next polling cycle.
+    }
+  },
+
   async startSession(guestCount) {
     const state = get();
 
