@@ -6,6 +6,8 @@ import com.brewandbloom.backend.dto.response.ProductDetailResponse;
 import com.brewandbloom.backend.dto.response.ProductSizeResponse;
 import com.brewandbloom.backend.dto.response.ProductCustomizationGroupResponse;
 
+import com.brewandbloom.backend.repository.ProductRepository;
+
 import com.brewandbloom.backend.service.CategoryService;
 import com.brewandbloom.backend.service.ProductService;
 import com.brewandbloom.backend.service.ProductSizeService;
@@ -19,7 +21,10 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.UUID;
 import java.util.Locale;
 
 @Service
@@ -30,6 +35,8 @@ public class MenuServiceImpl implements MenuService {
     private final CategoryService categoryService;
 
     private final ProductService productService;
+
+    private final ProductRepository productRepository;
 
     private final ProductSizeService productSizeService;
 
@@ -130,10 +137,25 @@ public class MenuServiceImpl implements MenuService {
     @Override
     public List<ProductResponse> getCustomizableProducts() {
 
-        return productService.getAvailableProducts()
+        List<ProductResponse> products = productService.getAvailableProducts()
                 .stream()
                 .filter(ProductResponse::isCustomizable)
-                .filter(this::hasUsableConfiguration)
+                .toList();
+
+        if (products.isEmpty()) {
+            return List.of();
+        }
+
+        List<UUID> productIds = products.stream()
+                .map(ProductResponse::getId)
+                .toList();
+
+        Set<UUID> usableIds = new HashSet<>(
+                productRepository.findUsableCustomizableProductIds(productIds)
+        );
+
+        return products.stream()
+                .filter(product -> usableIds.contains(product.getId()))
                 .toList();
     }
 
@@ -166,44 +188,5 @@ public class MenuServiceImpl implements MenuService {
                 .sizes(sizes)
                 .customizationGroups(groups)
                 .build();
-    }
-
-    // PRIVATE HELPERS
-
-    private boolean hasUsableConfiguration(
-            ProductResponse product
-    ) {
-        if (product.isHasSizes()
-                && productSizeService
-                .getAvailableSizes(product.getId())
-                .isEmpty()) {
-
-            return false;
-        }
-
-        List<ProductCustomizationGroupResponse> groups =
-                productCustomizationService
-                        .getActiveAssignments(
-                                product.getId()
-                        );
-
-        boolean hasSelectableOptions = groups.stream()
-                .anyMatch(assignment ->
-                        !assignment.getCustomizationGroup()
-                                .getOptions()
-                                .isEmpty()
-                );
-
-        boolean validRequiredGroups = groups.stream()
-                .allMatch(assignment -> {
-
-                    var group =
-                            assignment.getCustomizationGroup();
-
-                    return group.getOptions().size()
-                            >= group.getMinSelections();
-                });
-
-        return hasSelectableOptions && validRequiredGroups;
     }
 }

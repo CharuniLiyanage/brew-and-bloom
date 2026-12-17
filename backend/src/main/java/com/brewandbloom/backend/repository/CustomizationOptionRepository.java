@@ -4,6 +4,7 @@ import com.brewandbloom.backend.entity.CustomizationOption;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -68,5 +69,13 @@ public interface CustomizationOptionRepository
     long countByCustomizationGroup_IdAndDefaultOptionTrueAndActiveTrueAndAvailableTrueAndIdNot(
             UUID groupId,
             UUID id
+    );
+
+    List<CustomizationOption> findByCustomizationGroup_IdInOrderByDisplayOrderAscNameAsc(
+            Collection<UUID> groupIds
+    );
+
+    List<CustomizationOption> findByCustomizationGroup_IdInAndActiveTrueAndAvailableTrueOrderByDisplayOrderAscNameAsc(
+            Collection<UUID> groupIds
     );
 }

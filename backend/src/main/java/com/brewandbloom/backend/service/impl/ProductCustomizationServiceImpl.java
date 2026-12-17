@@ -22,6 +22,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 import java.util.UUID;
 
 @Service
@@ -137,13 +139,13 @@ public class ProductCustomizationServiceImpl
 
         findProduct(productId);
 
-        return productCustomizationGroupRepository
-                .findByProduct_IdOrderByDisplayOrderAscCustomizationGroup_NameAsc(
-                        productId
-                )
-                .stream()
-                .map(this::mapAdminResponse)
-                .toList();
+        return mapAssignments(
+                productCustomizationGroupRepository
+                        .findByProduct_IdOrderByDisplayOrderAscCustomizationGroup_NameAsc(
+                                productId
+                        ),
+                false
+        );
     }
 
     // GET ACTIVE ASSIGNMENTS FOR CUSTOMER MENU
@@ -166,13 +168,13 @@ public class ProductCustomizationServiceImpl
             return List.of();
         }
 
-        return productCustomizationGroupRepository
-                .findByProduct_IdAndActiveTrueAndCustomizationGroup_ActiveTrueOrderByDisplayOrderAscCustomizationGroup_NameAsc(
-                        productId
-                )
-                .stream()
-                .map(this::mapPublicResponse)
-                .toList();
+        return mapAssignments(
+                productCustomizationGroupRepository
+                        .findByProduct_IdAndActiveTrueAndCustomizationGroup_ActiveTrueOrderByDisplayOrderAscCustomizationGroup_NameAsc(
+                                productId
+                        ),
+                true
+        );
     }
 
     // ACTIVATE ASSIGNMENT
@@ -315,17 +317,39 @@ public class ProductCustomizationServiceImpl
         );
     }
 
-    private ProductCustomizationGroupResponse mapPublicResponse(
-            ProductCustomizationGroup assignment
+    private List<ProductCustomizationGroupResponse> mapAssignments(
+            List<ProductCustomizationGroup> assignments,
+            boolean publicMenu
     ) {
-        List<CustomizationOption> options =
-                customizationOptionRepository
-                        .findByCustomizationGroup_IdAndActiveTrueAndAvailableTrueOrderByDisplayOrderAscNameAsc(
-                                assignment.getCustomizationGroup().getId()
-                        );
+        if (assignments.isEmpty()) {
+            return List.of();
+        }
 
-        return MenuMapper.toAssignmentResponse(
-                assignment, options
-        );
+        List<UUID> groupIds = assignments.stream()
+                .map(assignment -> assignment.getCustomizationGroup().getId())
+                .distinct()
+                .toList();
+
+        List<CustomizationOption> options = publicMenu
+                ? customizationOptionRepository
+                .findByCustomizationGroup_IdInAndActiveTrueAndAvailableTrueOrderByDisplayOrderAscNameAsc(groupIds)
+                : customizationOptionRepository
+                .findByCustomizationGroup_IdInOrderByDisplayOrderAscNameAsc(groupIds);
+
+        Map<UUID, List<CustomizationOption>> optionsByGroup =
+                options.stream()
+                        .collect(Collectors.groupingBy(
+                                option -> option.getCustomizationGroup().getId()
+                        ));
+
+        return assignments.stream()
+                .map(assignment -> MenuMapper.toAssignmentResponse(
+                        assignment,
+                        optionsByGroup.getOrDefault(
+                                assignment.getCustomizationGroup().getId(),
+                                List.of()
+                        )
+                ))
+                .toList();
     }
 }
