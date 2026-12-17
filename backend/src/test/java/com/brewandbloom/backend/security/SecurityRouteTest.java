@@ -106,14 +106,16 @@ class SecurityRouteTest {
 
     @Test
     void kioskRequiresDeviceCredentialButPairingIsPublic() throws Exception {
-        mvc.perform(get("/api/kiosk/device")).andExpect(status().isUnauthorized());
-        mvc.perform(get("/api/kiosk/device").with(user("admin").roles("ADMIN")))
+        // MockMvc does not populate servletPath by default. The device filter
+        // uses it to identify kiosk requests, just like the real servlet container.
+        mvc.perform(get("/api/kiosk/device").servletPath("/api/kiosk/device")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/kiosk/device").servletPath("/api/kiosk/device").with(user("admin").roles("ADMIN")))
                 .andExpect(status().isUnauthorized());
-        mvc.perform(get("/api/kiosk/device").header("Authorization", "Device invalid"))
+        mvc.perform(get("/api/kiosk/device").servletPath("/api/kiosk/device").header("Authorization", "Device invalid"))
                 .andExpect(status().isUnauthorized());
-        mvc.perform(get("/api/kiosk/device").header("Authorization", "Device test-only"))
+        mvc.perform(get("/api/kiosk/device").servletPath("/api/kiosk/device").header("Authorization", "Device test-only"))
                 .andExpect(status().isOk());
-        mvc.perform(post("/api/kiosk/devices/pair")).andExpect(status().isOk());
+        mvc.perform(post("/api/kiosk/devices/pair").servletPath("/api/kiosk/devices/pair")).andExpect(status().isOk());
     }
 
     @Test
