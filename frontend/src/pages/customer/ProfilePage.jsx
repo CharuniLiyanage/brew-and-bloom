@@ -408,10 +408,6 @@ export default function ProfilePage() {
 
   const upcomingLinks = [
     {
-      label: "Loyalty Rewards",
-      icon: Gift,
-    },
-    {
       label: "Security Settings",
       icon: ShieldCheck,
     },
@@ -564,6 +560,10 @@ export default function ProfilePage() {
                   </span>
 
                   <ChevronRight size={15} />
+                </Link>
+
+                <Link to="/loyalty" className="flex items-center gap-3 rounded-xl px-3 py-3.5 text-sm text-cream transition-colors hover:bg-espresso/50">
+                  <Gift size={18} className="text-caramel" /><span className="flex-1">Loyalty Rewards</span><ChevronRight size={15} />
                 </Link>
 
                 {upcomingLinks.map(({ label, icon: Icon }) => (

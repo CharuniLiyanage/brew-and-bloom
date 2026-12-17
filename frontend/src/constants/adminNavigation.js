@@ -90,7 +90,7 @@ export const adminNavigation = [
         label: "Inventory",
         path: "/admin/inventory",
         icon: Package,
-        available: false,
+        available: true,
       },
     ],
   },
@@ -114,7 +114,7 @@ export const adminNavigation = [
         label: "Reports",
         path: "/admin/reports",
         icon: ChartNoAxesCombined,
-        available: false,
+        available: true,
       },
       {
         label: "Settings",
