@@ -5,6 +5,7 @@ import com.brewandbloom.backend.security.JwtAuthenticationFilter;
 import com.brewandbloom.backend.security.DeviceAuthenticationFilter;
 import com.brewandbloom.backend.service.TableDeviceService;
 
+import jakarta.servlet.DispatcherType;
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.context.annotation.Bean;
@@ -113,6 +114,10 @@ public class SecurityConfig {
                 )
 
                 .authorizeHttpRequests(auth -> auth
+
+                        // Error dispatches must retain their original 4xx/5xx status.
+                        // Direct requests (including /error) still follow the rules below.
+                        .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
 
                         // CORS PREFLIGHT
 
