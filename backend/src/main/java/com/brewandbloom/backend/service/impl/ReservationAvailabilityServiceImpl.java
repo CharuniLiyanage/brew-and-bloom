@@ -16,6 +16,7 @@ import com.brewandbloom.backend.exception.ResourceNotFoundException;
 
 import com.brewandbloom.backend.repository.CafeTableRepository;
 import com.brewandbloom.backend.repository.ReservationRepository;
+import com.brewandbloom.backend.repository.ReservationRepository.BlockingReservationWindow;
 import com.brewandbloom.backend.repository.TableDeviceRepository;
 import com.brewandbloom.backend.repository.TableSessionRepository;
 
@@ -41,8 +42,12 @@ import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumSet;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -137,9 +142,6 @@ public class ReservationAvailabilityServiceImpl
                 )
         );
 
-        List<CafeTable> candidateTables =
-                getCandidateTables(guestCount);
-
         List<ReservationTimeSlotResponse> slots =
                 new ArrayList<>();
 
@@ -150,6 +152,48 @@ public class ReservationAvailabilityServiceImpl
         LocalDateTime closing = reservationDate.atTime(
                 settings.getClosingTime()
         );
+
+        Instant openingAt = opening.atZone(CAFE_ZONE).toInstant();
+        Instant closingAt = closing.atZone(CAFE_ZONE).toInstant();
+
+        // Read each required dataset once for this request.
+        // Booking creation and reassignment still use the original locked checks.
+        List<UUID> candidateTableIds =
+                tableRepository.findReservationAvailabilityCandidateIds(
+                        TableOperationalStatus.OPERATIONAL,
+                        guestCount,
+                        TableDeviceStatus.ACTIVE
+                );
+
+        Map<UUID, List<BlockingReservationWindow>> reservationsByTable =
+                Map.of();
+
+        Set<UUID> openSessionTableIds = Set.of();
+
+        // Avoid empty IN clauses and needless occupancy queries.
+        if (!candidateTableIds.isEmpty()) {
+            reservationsByTable = reservationRepository
+                    .findBlockingReservationWindows(
+                            candidateTableIds,
+                            BLOCKING_STATUSES,
+                            openingAt,
+                            closingAt
+                    )
+                    .stream()
+                    .collect(Collectors.groupingBy(
+                            BlockingReservationWindow::getTableId
+                    ));
+
+            if (openingAt.isBefore(estimatedOccupiedUntil)
+                    && earliestBooking.isBefore(estimatedOccupiedUntil)) {
+                openSessionTableIds = new HashSet<>(
+                        tableRepository.findCandidateTableIdsWithOpenSessions(
+                                candidateTableIds,
+                                OPEN_SESSIONS
+                        )
+                );
+            }
+        }
 
         LocalDateTime currentSlot = opening;
 
@@ -176,23 +220,14 @@ public class ReservationAvailabilityServiceImpl
             if (startAt.isAfter(now)
                     && !startAt.isBefore(earliestBooking)) {
 
-                available = candidateTables.stream()
-                        .anyMatch(table ->
-                                isTableAvailable(
-
-                                        table,
-
-                                        guestCount,
-
-                                        startAt,
-
-                                        endAt,
-
-                                        null,
-
-                                        estimatedOccupiedUntil
-                                )
-                        );
+                available = hasAvailableTableForSlot(
+                        candidateTableIds,
+                        reservationsByTable,
+                        openSessionTableIds,
+                        startAt,
+                        endAt,
+                        estimatedOccupiedUntil
+                );
             }
 
             slots.add(
@@ -234,6 +269,40 @@ public class ReservationAvailabilityServiceImpl
                         ? "Available reservation times found"
                         : "No tables available for the selected date"
         );
+    }
+
+    // Check the request-scoped data only; no database call per slot.
+    private boolean hasAvailableTableForSlot(
+            List<UUID> candidateTableIds,
+            Map<UUID, List<BlockingReservationWindow>> reservationsByTable,
+            Set<UUID> openSessionTableIds,
+            Instant startAt,
+            Instant endAt,
+            Instant estimatedOccupiedUntil
+    ) {
+        boolean checkCurrentOccupancy =
+                startAt.isBefore(estimatedOccupiedUntil);
+
+        for (UUID tableId : candidateTableIds) {
+            if (checkCurrentOccupancy
+                    && openSessionTableIds.contains(tableId)) {
+                continue;
+            }
+
+            boolean hasOverlap = reservationsByTable
+                    .getOrDefault(tableId, List.of())
+                    .stream()
+                    .anyMatch(reservation ->
+                            reservation.getStartAt().isBefore(endAt)
+                            && reservation.getEndAt().isAfter(startAt)
+                    );
+
+            if (!hasOverlap) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     // ==========================================

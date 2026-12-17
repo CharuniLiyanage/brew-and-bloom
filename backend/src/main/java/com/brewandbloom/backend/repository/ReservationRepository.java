@@ -201,4 +201,29 @@ public interface ReservationRepository
             ReservationStatus status,
             Instant startAt
     );
+
+    // Scalar-only projection: no customer data or lazy entity loading.
+    interface BlockingReservationWindow {
+        UUID getTableId();
+        Instant getStartAt();
+        Instant getEndAt();
+    }
+
+    // Include intervals that intersect the entire requested opening-hours range.
+    @Query("""
+            SELECT r.table.id AS tableId,
+                   r.startAt AS startAt,
+                   r.endAt AS endAt
+            FROM Reservation r
+            WHERE r.table.id IN :tableIds
+              AND r.status IN :statuses
+              AND r.startAt < :endAt
+              AND r.endAt > :startAt
+            """)
+    List<BlockingReservationWindow> findBlockingReservationWindows(
+            @Param("tableIds") Collection<UUID> tableIds,
+            @Param("statuses") Collection<ReservationStatus> statuses,
+            @Param("startAt") Instant startAt,
+            @Param("endAt") Instant endAt
+    );
 }
