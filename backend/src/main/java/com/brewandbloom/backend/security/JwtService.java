@@ -2,6 +2,7 @@
 package com.brewandbloom.backend.security;
 
 import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
@@ -36,22 +37,32 @@ public class JwtService {
                 .compact();
     }
 
+    // Verify the signature and required claims before returning the subject.
     public String extractUsername(String token) {
+        Claims claims = extractAllClaims(token);
+        String subject = claims.getSubject();
+        Date expiresAt = claims.getExpiration();
 
-        return extractAllClaims(token).getSubject();
+        if (subject == null || subject.isBlank()
+                || expiresAt == null || !expiresAt.after(new Date())) {
+            throw new JwtException("Invalid token claims");
+        }
+
+        return subject;
     }
 
-    public boolean isTokenValid(
-            String token,
-            UserDetails userDetails
-    ) {
+    public boolean isTokenValid(String token, UserDetails userDetails) {
+        return isSubjectValidForUser(extractUsername(token), userDetails);
+    }
 
-        Claims claims = extractAllClaims(token);
-
-        return claims.getSubject()
-                .equals(userDetails.getUsername())
-                && claims.getExpiration().after(new Date())
-                && userDetails.isEnabled();
+    // Only call this with a subject already verified by extractUsername.
+    public boolean isSubjectValidForUser(String verifiedSubject, UserDetails userDetails) {
+        return verifiedSubject != null
+                && verifiedSubject.equals(userDetails.getUsername())
+                && userDetails.isEnabled()
+                && userDetails.isAccountNonLocked()
+                && userDetails.isAccountNonExpired()
+                && userDetails.isCredentialsNonExpired();
     }
 
     private Claims extractAllClaims(String token) {

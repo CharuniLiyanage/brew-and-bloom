@@ -61,8 +61,10 @@ public class JwtAuthenticationFilter
                         userDetailsService
                                 .loadUserByUsername(email);
 
-                if (jwtService.isTokenValid(
-                        token, userDetails)) {
+                // The signed token has already been verified by extractUsername.
+                if (userDetails.isEnabled()
+                        && jwtService.isSubjectValidForUser(
+                        email, userDetails)) {
 
                     UsernamePasswordAuthenticationToken
                             authentication =

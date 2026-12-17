@@ -144,6 +144,10 @@ public class SecurityConfig {
                                 "/api/auth/google"
                         ).permitAll()
 
+                        // SESSION VALIDATION — authenticated human accounts only.
+                        .requestMatchers(HttpMethod.GET, "/api/auth/me")
+                        .hasAnyRole("CUSTOMER", "ADMIN", "CASHIER", "BARISTA", "WAITER")
+
                         // PUBLIC DEVICE PAIRING
 
                         .requestMatchers(
@@ -201,9 +205,7 @@ public class SecurityConfig {
 
                         .requestMatchers(
                                 "/api/customer/reservations",
-                                "/api/customer/reservations/**",
-                                "/api/customer/loyalty",
-                                "/api/customer/loyalty/**"
+                                "/api/customer/reservations/**"
                         ).hasRole("CUSTOMER")
 
                         // PUBLIC MENU
@@ -241,7 +243,14 @@ public class SecurityConfig {
                                 "WAITER"
                         )
 
-                        .requestMatchers("/api/staff/loyalty/**").hasAnyRole("ADMIN", "CASHIER")
+                        // Cashier-only actions also have method-level checks.
+                        .requestMatchers(
+                                "/api/staff/bills/*/payments",
+                                "/api/staff/bills/*/payments/**"
+                        ).hasAnyRole("ADMIN", "CASHIER")
+
+                        .requestMatchers(HttpMethod.PATCH, "/api/staff/orders/*/cancel")
+                        .hasAnyRole("ADMIN", "CASHIER")
 
                         // COMMON STAFF ENDPOINTS
 
@@ -277,15 +286,8 @@ public class SecurityConfig {
                                 "ADMIN"
                         )
 
-                        // OTHER AUTHENTICATED ENDPOINTS
-
-                        .anyRequest().hasAnyRole(
-                                "CUSTOMER",
-                                "ADMIN",
-                                "CASHIER",
-                                "BARISTA",
-                                "WAITER"
-                        )
+                        // New endpoints must be deliberately assigned a permission rule.
+                        .anyRequest().denyAll()
                 )
 
                 .authenticationProvider(

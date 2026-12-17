@@ -1,0 +1,17 @@
+# Root-level local environment/configuration
+/.env
+/.env.*
+!/.env.example
+/.idea/
+/.vscode/
+/*.log
+**/application-local.properties
+**/application-secret.properties
+**/client_secret*.json
+**/credentials.json
+**/*.pem
+**/*.key
+
+# OS files
+.DS_Store
+Thumbs.db

@@ -36,7 +36,6 @@ const RegisterPage = lazy(() => import("../pages/auth/RegisterPage"));
 
 // Customer Pages
 
-const LoyaltyPage = lazy(() => import("../pages/customer/LoyaltyPage"));
 const ProfilePage = lazy(() => import("../pages/customer/ProfilePage"));
 const ReservationPage = lazy(() => import("../pages/customer/ReservationPage"));
 const MyReservationsPage = lazy(() => import("../pages/customer/MyReservationsPage"));
@@ -53,10 +52,12 @@ const AdminCustomizationPage = lazy(() => import("../pages/admin/AdminCustomizat
 const AdminTablesPage = lazy(() => import("../pages/admin/AdminTablesPage"));
 const AdminTableSessionsPage = lazy(() => import("../pages/admin/AdminTableSessionsPage"));
 const AdminReservationsPage = lazy(() => import("../pages/admin/AdminReservationsPage"));
+const AdminUsersPage = lazy(() => import("../pages/admin/AdminUsersPage"));
+const AdminStaffPage = lazy(() => import("../pages/admin/AdminStaffPage"));
+const AdminSettingsPage = lazy(() => import("../pages/admin/AdminSettingsPage"));
 
 // Staff Pages
 
-const StaffLoyaltyPage = lazy(() => import("../pages/staff/StaffLoyaltyPage"));
 const StaffOrdersPage = lazy(() => import("../pages/staff/StaffOrdersPage"));
 const StaffBillsPage = lazy(() => import("../pages/staff/StaffBillsPage"));
 
@@ -175,7 +176,6 @@ export default function AppRoutes() {
           }
         >
 
-          <Route path="loyalty" element={<LazyRoute component={LoyaltyPage} />} />
           <Route
             path="profile"
             element={<LazyRoute component={ProfilePage} />}
@@ -289,6 +289,10 @@ export default function AppRoutes() {
             element={<LazyRoute component={AdminReservationsPage} />}
           />
 
+          <Route path="users" element={<LazyRoute component={AdminUsersPage} />} />
+          <Route path="users/staff" element={<LazyRoute component={AdminStaffPage} />} />
+          <Route path="settings" element={<LazyRoute component={AdminSettingsPage} />} />
+
           <Route
             path="*"
             element={
@@ -354,10 +358,6 @@ export default function AppRoutes() {
               element={<LazyRoute component={StaffBillsPage} />}
             />
 
-          </Route>
-
-          <Route element={<ProtectedRoute allowedRoles={["ADMIN", "CASHIER"]} />}>
-            <Route path="loyalty" element={<LazyRoute component={StaffLoyaltyPage} />} />
           </Route>
 
           {/* Cashier */}

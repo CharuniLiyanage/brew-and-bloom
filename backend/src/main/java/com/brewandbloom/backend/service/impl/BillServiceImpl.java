@@ -30,6 +30,7 @@ import com.brewandbloom.backend.security.DevicePrincipal;
 import com.brewandbloom.backend.service.BillResponseMapper;
 import com.brewandbloom.backend.service.KioskBillService;
 import com.brewandbloom.backend.service.StaffBillService;
+import com.brewandbloom.backend.service.admin.CafeSettingsService;
 
 import lombok.RequiredArgsConstructor;
 
@@ -72,6 +73,7 @@ public class BillServiceImpl
     private final BillRepository billRepository;
 
     private final BillResponseMapper billResponseMapper;
+    private final CafeSettingsService cafeSettings;
 
     private static final ZoneId CAFE_ZONE =
             ZoneId.of("Asia/Colombo");
@@ -191,9 +193,12 @@ public class BillServiceImpl
 
         bill.setSubtotal(subtotal);
 
+        // Capture the current setting once; existing bills keep their stored rate.
+        BigDecimal serviceChargeRate = cafeSettings.currentRate();
         BigDecimal serviceCharge =
-                ServiceChargeCalculator.calculateCurrent(
-                        subtotal
+                ServiceChargeCalculator.calculate(
+                        subtotal,
+                        serviceChargeRate
                 );
 
         BigDecimal finalTotal =
@@ -208,9 +213,7 @@ public class BillServiceImpl
 
         bill.setServiceCharge(serviceCharge);
 
-        bill.setServiceChargeRate(
-                ServiceChargeCalculator.CURRENT_RATE
-        );
+        bill.setServiceChargeRate(serviceChargeRate);
 
         bill.setTotalAmount(finalTotal);
 
