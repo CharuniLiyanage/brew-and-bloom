@@ -61,6 +61,9 @@ public class Product {
     @Column(name = "is_active", nullable = false)
     private boolean active = true;
 
+    @Column(name = "inventory_tracking_enabled", nullable = false)
+    private boolean inventoryTrackingEnabled = false;
+
     @Column(
             name = "created_at",
             nullable = false,
