@@ -71,10 +71,10 @@ class SecurityRouteTest {
     }
 
     @Test
-    void loyaltyWalletIsCustomerOnly() throws Exception {
-        mvc.perform(get("/api/customer/loyalty").with(user("customer").roles("CUSTOMER")))
+    void customerReservationsAreCustomerOnly() throws Exception {
+        mvc.perform(get("/api/customer/reservations").with(user("customer").roles("CUSTOMER")))
                 .andExpect(status().isOk());
-        mvc.perform(get("/api/customer/loyalty").with(user("admin").roles("ADMIN")))
+        mvc.perform(get("/api/customer/reservations").with(user("admin").roles("ADMIN")))
                 .andExpect(status().isForbidden());
     }
 
@@ -157,7 +157,7 @@ class SecurityRouteTest {
     static class TestController {
         @GetMapping({
                 "/api/menu/products", "/api/admin/reports", "/api/auth/me",
-                "/api/customer/loyalty", "/api/kiosk/device", "/api/unclassified", "/api/cart"
+                "/api/customer/reservations", "/api/kiosk/device", "/api/unclassified", "/api/cart"
         })
         String read() { return "ok"; }
 

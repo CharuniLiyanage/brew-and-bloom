@@ -205,9 +205,7 @@ public class SecurityConfig {
 
                         .requestMatchers(
                                 "/api/customer/reservations",
-                                "/api/customer/reservations/**",
-                                "/api/customer/loyalty",
-                                "/api/customer/loyalty/**"
+                                "/api/customer/reservations/**"
                         ).hasRole("CUSTOMER")
 
                         // PUBLIC MENU
@@ -247,7 +245,6 @@ public class SecurityConfig {
 
                         // Cashier-only actions also have method-level checks.
                         .requestMatchers(
-                                "/api/staff/loyalty/**",
                                 "/api/staff/bills/*/payments",
                                 "/api/staff/bills/*/payments/**"
                         ).hasAnyRole("ADMIN", "CASHIER")
