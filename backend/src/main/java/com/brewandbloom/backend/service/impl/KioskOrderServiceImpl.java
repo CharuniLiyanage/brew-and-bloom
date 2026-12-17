@@ -11,6 +11,7 @@ import com.brewandbloom.backend.security.DevicePrincipal;
 import com.brewandbloom.backend.service.KioskOrderService;
 import com.brewandbloom.backend.service.OrderResponseMapper;
 
+import com.brewandbloom.backend.service.inventory.InventoryOrderService;
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.security.authentication.BadCredentialsException;
@@ -35,6 +36,7 @@ public class KioskOrderServiceImpl implements KioskOrderService {
     private final CartRepository cartRepository;
     private final CartServiceImpl cartOperations;
 
+    private final InventoryOrderService inventoryOrderService;
     private final OrderRepository orderRepository;
     private final OrderResponseMapper orderResponseMapper;
     private final OrderItemRepository orderItemRepository;
@@ -187,6 +189,7 @@ public class KioskOrderServiceImpl implements KioskOrderService {
 
         orderCustomizationRepository.flush();
         orderItemRepository.flush();
+        inventoryOrderService.deductForOrder(savedOrder);
 
         // Remove ordered items only.
         // Unselected items remain in the cart.

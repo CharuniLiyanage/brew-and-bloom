@@ -48,6 +48,9 @@ public class SecurityConfig {
 
     private final TableDeviceService tableDeviceService;
 
+    @org.springframework.beans.factory.annotation.Value("${app.cors.allowed-origins:http://localhost:5173,http://10.92.29.41:5173}")
+    private String allowedOrigins;
+
     @Bean
     public DaoAuthenticationProvider authenticationProvider() {
 
@@ -193,7 +196,9 @@ public class SecurityConfig {
 
                         .requestMatchers(
                                 "/api/customer/reservations",
-                                "/api/customer/reservations/**"
+                                "/api/customer/reservations/**",
+                                "/api/customer/loyalty",
+                                "/api/customer/loyalty/**"
                         ).hasRole("CUSTOMER")
 
                         // PUBLIC MENU
@@ -230,6 +235,8 @@ public class SecurityConfig {
                                 "CASHIER",
                                 "WAITER"
                         )
+
+                        .requestMatchers("/api/staff/loyalty/**").hasAnyRole("ADMIN", "CASHIER")
 
                         // COMMON STAFF ENDPOINTS
 
@@ -302,10 +309,7 @@ public class SecurityConfig {
                 new CorsConfiguration();
 
         configuration.setAllowedOrigins(
-                List.of(
-                        "http://localhost:5173",
-                        "http://10.92.29.41:5173"
-                )
+                java.util.Arrays.stream(allowedOrigins.split(",")).map(String::trim).filter(s -> !s.isEmpty()).toList()
         );
 
         configuration.setAllowedMethods(
