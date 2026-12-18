@@ -501,7 +501,7 @@ export default function ReservationPage() {
                 {settings
                   ? `${formatTimeSlot(
                       settings.openingTime
-                    )} â€“ ${formatTimeSlot(
+                    )} – ${formatTimeSlot(
                       settings.closingTime
                     )}`
                   : "Loading hours..."}

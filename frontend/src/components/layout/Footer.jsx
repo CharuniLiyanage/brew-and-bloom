@@ -245,9 +245,9 @@ export default function Footer() {
                 />
 
                 <div className="text-sm leading-relaxed text-soft-white/65">
-                  Monday â€“ Sunday
+                  Monday – Sunday
                   <br />
-                  8:00 AM â€“ 10:00 PM
+                  8:00 AM – 10:00 PM
                 </div>
               </div>
 
