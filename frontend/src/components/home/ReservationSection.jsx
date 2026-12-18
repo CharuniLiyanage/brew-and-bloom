@@ -135,7 +135,7 @@ export default function ReservationSection() {
               />
 
               <span className="text-xs font-medium text-soft-white/90 sm:text-sm">
-                8 AM – 10 PM
+                8 AM to 10 PM
               </span>
 
             </div>
