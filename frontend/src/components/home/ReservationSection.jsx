@@ -126,18 +126,15 @@ export default function ReservationSection() {
             {...reveal(0.4)}
             className="mt-8 flex flex-wrap items-center justify-center gap-5 sm:gap-8"
           >
-
             <div className="flex items-center gap-2">
-
               <Clock
                 size={19}
                 className="text-caramel"
               />
 
               <span className="text-xs font-medium text-soft-white/90 sm:text-sm">
-                8 AM to 10 PM
+                {"08:00 AM \u2013 10:00 PM"}
               </span>
-
             </div>
 
             <span
@@ -146,7 +143,6 @@ export default function ReservationSection() {
             />
 
             <div className="flex items-center gap-2">
-
               <CalendarDays
                 size={19}
                 className="text-caramel"
@@ -155,9 +151,7 @@ export default function ReservationSection() {
               <span className="text-xs font-medium text-soft-white/90 sm:text-sm">
                 Open Daily
               </span>
-
             </div>
-
           </motion.div>
 
           {/* Reservation button */}
